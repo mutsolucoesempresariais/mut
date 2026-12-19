@@ -121,7 +121,7 @@ function show(slug,scroll){
 }
 const route=()=>show(location.hash.slice(1));
 addEventListener('hashchange',route); route();
-const ss=window.speechSynthesis;
+const au=new Audio('saudacao-mut.mp3');au.preload='auto';$('ouvir').hidden=false;$('ouvir').onclick=()=>{try{au.pause();au.currentTime=0;const p=au.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}};
 if(ss&&window.SpeechSynthesisUtterance){$('ouvir').hidden=false;$('ouvir').onclick=()=>{try{ss.cancel();const u=new SpeechSynthesisUtterance(line(cur));u.lang='pt-BR';const v=ss.getVoices().find(v=>/pt[-_]BR/i.test(v.lang));if(v)u.voice=v;u.rate=1.02;ss.speak(u)}catch(e){}}}
 }
 </script></body></html>
