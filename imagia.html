@@ -46,7 +46,7 @@ video{width:100%;max-width:340px;aspect-ratio:9/16;border-radius:22px;background
 .plan h3{font-family:Montserrat,sans-serif;font-size:15px;letter-spacing:.2em;color:var(--gold);font-weight:600}
 .plan .p{font-family:"Cormorant Garamond",serif;font-size:56px;line-height:1;margin:10px 0 4px}
 .plan .p small{font:400 15px Montserrat,sans-serif;color:var(--mut)}
-.plan .o{color:var(--mut);margin:0}
+.plan .o{color:var(--gold2,#f0d698);margin:0;font-weight:500}
 .steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin:28px 0}
 .steps div{border-top:2px solid var(--gold);padding-top:12px}
 .steps b{display:block;font-family:"Cormorant Garamond",serif;font-size:24px;font-weight:600}
@@ -86,7 +86,7 @@ video{width:100%;max-width:340px;aspect-ratio:9/16;border-radius:22px;background
 <div class="dock"><div class="wrap"><img src="robo-mut-busto.png" alt="Robô da Mut"><div class="t"><span><a href="https://wa.me/5592982677600">WhatsApp (92) 98267-7600</a></span><span>mutsolucoesempresariais@gmail.com</span><span id="docksite"></span></div><a class="btn" id="cta2" href="#">Testar grátis</a></div></div>
 <script>
 {
-const D={"product": "Mut ImagIA", "lead": "Laudos de ultrassonografia com ditado por voz.", "segs": [{"slug": "imagia", "nome": "Laudos de Ultrassonografia", "head": "Dite, clique e o laudo sai pronto.", "link": "https://imagia-laudos.netlify.app", "feats": [{"t": "Ditado por voz", "d": "Fale as medidas em sequência. O ImagIA escreve e calcula o volume.", "img": "img_ditado.jpg"}, {"t": "Mais de 30 exames", "d": "Mamas, transvaginal, tireoide, abdome, obstétricos, Doppler e muito mais.", "img": "img_exames.jpg"}, {"t": "Laudo pronto para assinar", "d": "Confira, baixe em Word ou PDF e assine com seu certificado digital.", "img": "img_laudo.jpg"}], "video": "Mut-ImagIA.mp4"}], "plans": [["Start", "R$ 119", "/mês", ""], ["Elite", "R$ 169", "/mês", ""]], "steps": [["1. Toque no link", "Crie o seu acesso sozinho, em poucos minutos."], ["2. Use por 5 dias", "O plano Elite liberado para você testar na sua rotina."], ["3. Escolha o plano", "Start ou Elite, no Pix ou no cartão. Sem plano, o acesso pausa sozinho depois dos 5 dias."]], "tabsTitle": "", "tabsNote": "", "segNote": "Você dita as medidas, toca nos achados e o laudo sai organizado para você conferir e assinar."};
+const D={"product": "Mut ImagIA", "lead": "Laudos de ultrassonografia com ditado por voz.", "segs": [{"slug": "imagia", "nome": "Laudos de Ultrassonografia", "head": "Dite, clique e o laudo sai pronto.", "link": "https://imagia-laudos.netlify.app", "feats": [{"t": "Ditado por voz", "d": "Fale as medidas em sequência. O ImagIA escreve e calcula o volume.", "img": "img_ditado.jpg"}, {"t": "Mais de 30 exames", "d": "Mamas, transvaginal, tireoide, abdome, obstétricos, Doppler e muito mais.", "img": "img_exames.jpg"}, {"t": "Laudo pronto para assinar", "d": "Confira, baixe em Word ou PDF e assine com seu certificado digital.", "img": "img_laudo.jpg"}], "video": "Mut-ImagIA.mp4"}], "plans": [["Start", "R$ 119", "/mês", "Valor de lançamento"], ["Elite", "R$ 169", "/mês", "Valor de lançamento"]], "steps": [["1. Toque no link", "Crie o seu acesso sozinho, em poucos minutos."], ["2. Use por 5 dias", "O plano Elite liberado para você testar na sua rotina."], ["3. Escolha o plano", "Start ou Elite, no Pix ou no cartão. Sem plano, o acesso pausa sozinho depois dos 5 dias."]], "tabsTitle": "", "tabsNote": "", "segNote": "Você dita as medidas, toca nos achados e o laudo sai organizado para você conferir e assinar."};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const prodHTML=D.product.replace(/IA$/,'<em>IA</em>');
@@ -113,7 +113,7 @@ function show(slug,scroll){
   <div class="steps">${D.steps.map(([a,b])=>`<div><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join('')}</div>
  </div><video src="${esc(s.video)}" controls playsinline preload="metadata"></video></div>
  <div class="feats">${s.feats.map(f=>`<div class="feat"><img src="${esc(f.img)}" alt="${esc(f.t)}" loading="lazy"><h3>${esc(f.t)}</h3><p>${esc(f.d)}</p></div>`).join('')}</div>
- <h2 style="font-size:36px;margin-top:10px">Planos</h2><p class="lead">Teste o plano Elite grátis por 5 dias e escolha depois. Pagamento no Pix ou no cartão de crédito.</p>
+ <h2 style="font-size:36px;margin-top:10px">Planos com valor de lançamento</h2><p class="lead">Teste o plano Elite grátis por 5 dias e escolha depois. Pagamento no Pix ou no cartão de crédito.</p>
  <div class="plans">${D.plans.map(p=>`<div class="plan"><h3>${esc(p[0].toUpperCase())}</h3><div class="p">${esc(p[1])} <small>${esc(p[2])}</small></div><p class="o">${esc(p[3]||'')}</p></div>`).join('')}</div>
  <div class="row"><a class="btn" href="${esc(s.link)}">Começar meu teste grátis</a></div>`;
  say(line(s));
