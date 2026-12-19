@@ -68,7 +68,7 @@ video{width:100%;max-width:340px;aspect-ratio:9/16;border-radius:22px;background
 @media(prefers-reduced-motion:reduce){.robo img{animation:none}}
 </style></head><body>
 <div class="wrap">
-<header class="top"><a href="index.html" style="display:contents"><img src="mut-m.png" alt="Mut"><div><b>MUT</b><span>Soluções Empresariais</span></div></a></header>
+<header class="top"><a href="index.html" style="display:contents"><img src="mut-m.png" alt="Mut"><div><b>Mut</b><span>Soluções Empresariais</span></div></a></header>
 <section class="hero">
  <div class="robo"><img src="robo-mut.jpg" alt="Robô da Mut"></div>
  <div>
@@ -97,7 +97,7 @@ if(D.segs.length>1){$('tabsh').textContent=D.tabsTitle;$('tabsp').textContent=D.
 }else $('tabsbox').hidden=true;
 let typing;
 function say(txt){clearInterval(typing);const b=$('bubble');b.textContent='';let i=0;typing=setInterval(()=>{b.textContent=txt.slice(0,++i);if(i>=txt.length)clearInterval(typing)},22)}
-function line(s){return D.segs.length>1?`Oi! Aqui é a MUT Soluções Empresariais. Vou te mostrar o ${D.product} para ${s.nome}: ${s.head} Teste o plano Elite grátis por 5 dias, é só tocar no botão.`:`Oi! Aqui é a MUT Soluções Empresariais. Este é o ${D.product}: ${s.head} Teste o plano Elite grátis por 5 dias, é só tocar no botão.`}
+function line(s){return D.segs.length>1?`Oi! Aqui é a Mut Soluções Empresariais. Vou te mostrar o ${D.product} para ${s.nome}: ${s.head} Teste o plano Elite grátis por 5 dias, é só tocar no botão.`:`Oi! Aqui é a Mut Soluções Empresariais. Este é o ${D.product}: ${s.head} Teste o plano Elite grátis por 5 dias, é só tocar no botão.`}
 let cur;
 function show(slug,scroll){
  const s=D.segs.find(x=>x.slug===slug)||D.segs[0]; cur=s;
