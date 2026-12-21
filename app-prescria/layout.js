@@ -2868,9 +2868,10 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    Guardado neste aparelho. Padrão: Médica. */
 (function(){
   const K='pxNutAss';
-  const ler=()=>{try{return localStorage.getItem(K)||'med'}catch(e){return 'med'}};
+  const ehFer=()=>{try{const e=((window.pxr&&window.pxr.email)||localStorage.getItem('px_email')||'').toLowerCase();return e==='nandanq.cabral@gmail.com'}catch(e){return false}};
+  const ler=()=>{try{return localStorage.getItem(K)||(ehFer()?'nutro':'med')}catch(e){return 'med'}};
   const reaplica=()=>{try{if(typeof aplicarMarca==='function')aplicarMarca()}catch(e){}};
-  const OPC=[['med','Médica: nome e CRM'],['nut','Nutricionista: nome e CRN'],['sem','Sem assinatura (para carimbo)']];
+  const OPC=[['med','Médica: nome e CRM'],['nutro','Nutróloga: nome e CRM'],['nut','Nutricionista: nome e CRN'],['sem','Sem assinatura (para carimbo)']];
   function poe(){
     const box=document.getElementById('nutBox');if(!box)return;
     const card=box.querySelector('section');if(!card||card.querySelector('#pxNutAss'))return;

@@ -346,7 +346,7 @@ h3.agdia{margin:0 0 6px;font-size:16px}
   <button data-main="exames" aria-pressed="false">Exames</button>
   <button data-main="docs" aria-pressed="false">Atestados e Documentos</button>
   <button data-main="enf" aria-pressed="false">Enfermagem</button>
-  <button data-main="nut" aria-pressed="false">Nutrição</button>
+  <button data-main="nut" aria-pressed="false">Plano Alimentar</button>
   <span class="navSep" aria-hidden="true"></span>
   <button data-main="planos" aria-pressed="false">Planos</button>
   <button data-main="orc" aria-pressed="false">Orçamentos</button>
@@ -721,14 +721,14 @@ h3.agdia{margin:0 0 6px;font-size:16px}
   <div class="row" style="margin-top:12px"><button type="button" id="iaFechar">Fechar</button></div>
 </dialog>
 <script type="text/plain" id="logosrc"></script>
-<script src="jspdf.umd.min.js?v=20261221e"></script>
-<script src="config.js?v=20261221e"></script>
-<script src="supabase.js?v=20261221e"></script>
-<script src="px.js?v=20261221e"></script>
-<script src="forge.min.js?v=20261221e"></script>
-<script src="birdid.js?v=20261221e"></script>
-<script src="layout.js?v=20261221e"></script>
-<script src="ia.js?v=20261221e"></script>
+<script src="jspdf.umd.min.js?v=20261221f"></script>
+<script src="config.js?v=20261221f"></script>
+<script src="supabase.js?v=20261221f"></script>
+<script src="px.js?v=20261221f"></script>
+<script src="forge.min.js?v=20261221f"></script>
+<script src="birdid.js?v=20261221f"></script>
+<script src="layout.js?v=20261221f"></script>
+<script src="ia.js?v=20261221f"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -878,7 +878,7 @@ const palAtual=()=>PALETAS[marca.pal]&&(marca.pal!=='exclusivo'||PAL_EXCLUSIVO)?
 const PC=()=>PALETAS[palAtual()].pdf;
 const LOGO=()=>marca.logo||'';
 function aplicarMarca(){const k=palAtual(),p=PALETAS[k];
-  {const pa=(()=>{try{return localStorage.getItem('pxNutAss')||'med'}catch(e){return 'med'}})(),nutV=perfil==='nut'||mainTab==='nut';if(nutV&&pa==='nut'){MED=marca.nutNome||'Nutricionista';CRM='Nutricionista'+(marca.nutCrn?' · CRN-'+(marca.nutUf||'AM')+' '+marca.nutCrn:'')}else if(nutV&&pa==='sem'){MED='';CRM=''}else{MED=marca.medNome||MED_PAD;CRM=marca.medCrm||CRM_PAD}window.__pxNoAss=nutV&&pa!=='med';if(nutV)document.documentElement.dataset.nutass=pa;else delete document.documentElement.dataset.nutass}const hc=document.querySelector('header .crm');if(hc)hc.textContent=CRM;$('#logo').alt=MED;
+  {const ehFer=(()=>{try{const e=((window.pxr&&window.pxr.email)||localStorage.getItem('px_email')||'').toLowerCase();return e==='nandanq.cabral@gmail.com'}catch(e){return false}})(),pa=(()=>{try{return localStorage.getItem('pxNutAss')||(ehFer?'nutro':'med')}catch(e){return 'med'}})(),nutV=perfil==='nut'||mainTab==='nut';if(nutV&&pa==='nut'){MED=marca.nutNome||'Nutricionista';CRM='Nutricionista'+(marca.nutCrn?' · CRN-'+(marca.nutUf||'AM')+' '+marca.nutCrn:'')}else if(nutV&&pa==='sem'){MED='';CRM=''}else if(nutV&&pa==='nutro'){MED=marca.medNome||MED_PAD;const baseCrm=marca.medCrm||CRM_PAD;CRM=/^m[eé]dic[oa]\b/i.test(baseCrm)?baseCrm.replace(/^m[eé]dic[oa]\b/i,'Nutróloga'):('Nutróloga'+(baseCrm?' · '+baseCrm:''))}else{MED=marca.medNome||MED_PAD;CRM=marca.medCrm||CRM_PAD}window.__pxNoAss=nutV&&(pa==='nut'||pa==='sem');if(nutV)document.documentElement.dataset.nutass=pa;else delete document.documentElement.dataset.nutass}const hc=document.querySelector('header .crm');if(hc)hc.textContent=CRM;$('#logo').alt=MED;
   if(p.v)document.documentElement.dataset.pal=k;else delete document.documentElement.dataset.pal;
   const r=document.documentElement.style;r.setProperty('--sink',p.folha[0]);r.setProperty('--sacc',p.folha[1]);r.setProperty('--smut',p.folha[2]);
   $('#logo').src=marca.logo||LOGO_PAD;
@@ -1297,7 +1297,7 @@ function nutPag(){return [{titulo:nutTit||'Plano Alimentar',paciente:pacNome(),d
 function drawNut(){const box=$('#nutBox');if(!box)return;
   const dona=!papelFixo&&(perfil==='med'||perfil==='nut'),fs=(typeof formulas!=='undefined'?formulas:[]).filter(f=>fCatDe(f)==='Plano Alimentar'&&f.id!=='ori-posimpl'&&!/implante/i.test((f.apelido||'')+' '+(f.composicao||'')));
   const crn=marca.nutCrn?'CRN-'+(marca.nutUf||'AM')+' '+marca.nutCrn:'CRN não informado';
-  box.innerHTML=`<section class="card box"><h2>Nutricionista</h2>
+  box.innerHTML=`<section class="card box"><h2>Plano Alimentar · Assinatura</h2>
     <p class="note" style="margin:0 0 8px">${perfil==='nut'?'No perfil Nutricionista, o plano alimentar sai com este nome e o CRN no topo e no pé da folha.':'No perfil Nutricionista, o plano alimentar sai com este nome e o CRN. No perfil Médica, sai com o seu nome e CRM.'}</p>
     <p style="margin:0 0 10px"><b>${esc(marca.nutNome||'Nome não informado')}</b> · ${esc(crn)}</p>
     ${dona?`<form id="nutForm" class="row" style="align-items:end"><div style="flex:2;min-width:160px"><label for="nutNome">Nome</label><input id="nutNome" value="${esc(marca.nutNome||'')}" placeholder="Ex.: Ana Souza"></div><div style="flex:1;min-width:110px"><label for="nutCrn">CRN (Número)</label><input id="nutCrn" inputmode="numeric" value="${esc(marca.nutCrn||'')}"></div><div style="flex:none;width:96px"><label for="nutUf">UF</label><select id="nutUf">${Object.keys(UFS).map(u=>`<option${u===(marca.nutUf||'AM')?' selected':''}>${u}</option>`).join('')}</select></div><button class="pri" type="submit">Salvar</button></form>`:''}
@@ -2726,8 +2726,8 @@ try{new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData'){co
 tcAll(document.body);
 
 </script>
-<script src="meds.js?v=20261221e"></script>
-<script src="esp.js?v=20261221e"></script>
+<script src="meds.js?v=20261221f"></script>
+<script src="esp.js?v=20261221f"></script>
 <style id="pxA4Ctrl">
 /* Receita de Controle Especial: folha em proporção A4 na tela, assinatura e quadros no rodapé (vence a regra antiga do layout.js) */
 .sheet.sheet:has(.boxes){aspect-ratio:210/297!important;min-height:auto!important;display:flex!important;flex-direction:column!important}
