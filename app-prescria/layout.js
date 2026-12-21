@@ -1871,7 +1871,7 @@ function titHtml(){
    <p class="tiPrev"></p></div>`;
 }
 function titMonta(w){
-  const trat=(Q('input[name="tiTrat"]:checked',w)||{}).value||'Médica',f=trat==='Médica';
+  const trat=(Q('input[name="tiTrat"]:checked',w)||{}).value||'Médico(a)',f=trat==='Médica';
   const tipo=(Q('input[name="tiTipo"]:checked',w)||{}).value||'so';
   const uf=Q('.tiUf',w).value,crm=Q('.tiCrm',w).value.replace(/\D/g,'');
   Q('.tiEsp',w).hidden=tipo!=='esp';
@@ -3265,3 +3265,6 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', inicia); else inicia();
 })();
+
+/* Mut PrescrIA: tratamento escolhido em Configurações > Como Sai na Assinatura (Médico ou Médica); sem escolha, Médico(a) */
+(function(){function t(){var e=document.getElementById('cfgMedCrm'),v=e?String(e.value||''):'';return /^Médico\b/.test(v)?'Médico':/^Médica\b/.test(v)?'Médica':'Médico(a)'}window.pxTrat=t;function ap(){var r=t();document.querySelectorAll('select option[value="med"]').forEach(function(o){if(/^Médic/.test(o.textContent)&&o.textContent!==r)o.textContent=r})}setInterval(ap,1000);document.addEventListener('change',function(){setTimeout(ap,0)});})();

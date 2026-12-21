@@ -1378,7 +1378,7 @@ $('#v-exames').addEventListener('click',e=>{const t=e.target.closest('button');i
 /* ---------- equipe de enfermagem ---------- */
 let equipe=[],eqLoaded=false;
 const eqNomes=()=>equipe.map(e=>e.nome).filter(Boolean);
-function pessoasFez(atual){const l=[(window.PX&&PX.donoCurto)||'Médico(a)',...eqNomes()];if(atual&&!l.includes(atual))l.push(atual);return l}
+function pessoasFez(atual){const l=[(window.PX&&PX.donoCurto)||(window.pxTrat?window.pxTrat():'Médico(a)'),...eqNomes()];if(atual&&!l.includes(atual))l.push(atual);return l}
 const eqDona=()=>!papelFixo&&perfil==='med';
 function eqOpts(sel,vazio){return `<option value="">${vazio}</option>`+[...new Set([...eqNomes(),...(sel&&!eqNomes().includes(sel)?[sel]:[])])].map(n=>`<option${n===sel?' selected':''}>${esc(n)}</option>`).join('')}
 function drawEqp(){
@@ -1717,7 +1717,7 @@ document.addEventListener('click',async e=>{
     const p=copia(P(t.dataset.pid));if(!p)return;p.feitas=p.feitas||{};const k=t.dataset.sid;
     if(t.dataset.who){p.feitas[k].por=t.dataset.who;localStorage.setItem('quem-fez',t.dataset.who)}
     else if(p.feitas[k]){delete p.feitas[k]}
-    else{p.feitas[k]={por:localStorage.getItem('quem-fez')||(window.PX&&PX.donoCurto)||'Médico(a)',em:hoje()}}
+    else{p.feitas[k]={por:localStorage.getItem('quem-fez')||(window.PX&&PX.donoCurto)||(window.pxTrat?window.pxTrat():'Médico(a)'),em:hoje()}}
     const i=planos.findIndex(x=>x.id===p.id);planos[i]=p;drawPlanos();salvarPac(p);return}
   if(t.dataset.edorc){editOrc=t.dataset.edorc;drawPlanos();return}
   if(t.id==='orcCancel'){editOrc=null;drawPlanos();return}
@@ -1935,7 +1935,7 @@ let podeEditar=true;
 /* ---------- bloqueios de horário ---------- */
 let bloqueios=[];
 function blOcorre(b,d){if((b.exc||[]).includes(d))return false;if(b.repetir==='semanal'){if(d<b.data||(b.ate&&d>b.ate))return false;return new Date(d+'T12:00').getDay()===new Date(b.data+'T12:00').getDay()}return b.data===d}
-function blPara(b){return b.para==='todos'?'Toda a Clínica':b.para==='med'?'Médico(a)':b.para?.startsWith('enf:')?'Enf. '+b.para.slice(4):'Toda a Clínica'}
+function blPara(b){return b.para==='todos'?'Toda a Clínica':b.para==='med'?(window.pxTrat?window.pxTrat():'Médico(a)'):b.para?.startsWith('enf:')?'Enf. '+b.para.slice(4):'Toda a Clínica'}
 function blValeCom(b,enf){return b.para==='todos'||!b.para||(b.para==='med'&&!enf)||(b.para==='enf:'+enf)}
 function blDoDia(d){return bloqueios.filter(b=>blOcorre(b,d)).sort((x,y)=>String(x.diaTodo?'':x.ini).localeCompare(String(y.diaTodo?'':y.ini)))}
 function blBate(d,h,enf){return blDoDia(d).find(b=>blValeCom(b,enf)&&(b.diaTodo||(h&&h>=b.ini&&h<b.fim)))}

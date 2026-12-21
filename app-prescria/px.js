@@ -103,7 +103,7 @@ async function iniciar(){
   PX.dono=!!c&&c.dono===uid;
   if(PX.dono)PX.donoNome=m.nome||'';
   else{const {data:d}=await sb.from('membros').select('nome,papel').eq('clinica_id',m.clinica_id).eq('papel','med').limit(1);PX.donoNome=(d&&d[0]&&d[0].nome)||''}
-  PX.donoCurto=primeiroNome(PX.donoNome)||'Médico(a)';
+  PX.donoCurto=primeiroNome(PX.donoNome)||(window.pxTrat?window.pxTrat():'Médico(a)');
   if(!PX.dono)try{localStorage.setItem('perfil',m.papel)}catch{}
   tirarGate();rodapeApp();botaoConta();ouvirMudancas();PX.pronto=true;prontoRes();rascIniciar(uid);
 }
@@ -258,7 +258,7 @@ function montarCheckoutPrescria(el){
 function botaoConta(){if(document.getElementById('pxConta'))return;const b=document.createElement('button');b.id='pxConta';b.type='button';b.textContent='Minha Conta';b.onclick=abrirConta;document.body.appendChild(b)}
 function dlg(html){let d=document.getElementById('pxDlg');if(!d){d=document.createElement('dialog');d.id='pxDlg';d.className='pxd';document.body.appendChild(d)}d.innerHTML=html;if(!d.open)d.showModal();return d}
 async function abrirConta(){
-  const d=dlg(`<h3>Minha Conta</h3><p>${h(PX.nome||PX.email)}<br><small class="nt">${h(PX.email)} · ${h(NOMEPAPEL[PX.papel]||'')}</small>${PX.status&&PX.status.ate?`<br><small class="nt">Acesso de teste até ${h(fmtD(PX.status.ate))}</small>`:''}</p>${!(PX.status&&PX.status.admin)?`<h4>Assinatura Mut PrescrIA</h4><div id="pxContaChk"></div>`:''}
+  const d=dlg(`<h3>Minha Conta</h3><p>${h(PX.nome||PX.email)}<br><small class="nt">${h(PX.email)} · ${h((PX.papel==='med'&&window.pxTrat)?window.pxTrat():(NOMEPAPEL[PX.papel]||''))}</small>${PX.status&&PX.status.ate?`<br><small class="nt">Acesso de teste até ${h(fmtD(PX.status.ate))}</small>`:''}</p>${!(PX.status&&PX.status.admin)?`<h4>Assinatura Mut PrescrIA</h4><div id="pxContaChk"></div>`:''}
   ${PX.status&&PX.status.admin?`<h4>Acessos de Teste</h4><p class="nt">Qualquer pessoa pode criar acesso com 5 dias grátis (com login e senha). Use esta lista apenas se quiser definir um prazo personalizado antes do primeiro acesso.</p>
   <form id="pxLib"><input id="pxLbE" type="email" placeholder="E-mail" required><input id="pxLbN" placeholder="Nome"><select id="pxLbD"><option value="3">3 dias</option><option value="5" selected>5 dias</option><option value="7">7 dias</option><option value="10">10 dias</option><option value="15">15 dias</option><option value="30">30 dias</option><option value="">Sem prazo</option></select><label class="pxAc"><input type="checkbox" id="pxLbDemo" checked> Com pacientes fictícios</label><button class="pri" type="submit">Liberar Acesso</button></form><ul id="pxTst"><li>Carregando…</li></ul>
   <h4>Área de Cortesia</h4><p class="nt">Libere acesso de cortesia, sem custo, para quem você escolher (por exemplo, alunos da Escola de Ultrassom), pelo tempo que quiser: dias, semanas, meses ou 1 ano. Vale pelo e-mail, mesmo que a pessoa só crie o acesso depois, e passa por cima do prazo de teste. Você pode estender ou revogar quando quiser.</p>
