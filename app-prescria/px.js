@@ -4,7 +4,7 @@
 const CFG=window.PX_CFG||{};
 const PX=window.PX={pronto:false,papel:null,dono:false,clinica:null,email:'',nome:'',donoNome:''};
 const TERMOS_VERSAO='rascunho-2026-12';const fmtD=v=>{try{return new Date(v).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric'})}catch{return ''}};
-const NOMEPAPEL={med:'Médica',enf:'Enfermagem',rec:'Recepção'};
+const NOMEPAPEL={med:'Médico(a)',enf:'Enfermagem',rec:'Recepção'};
 const h=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 window.PX_CIDADE='';window.PX_LOGO='data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="480" height="40" viewBox="0 0 480 40"></svg>');
 let prontoRes;const prontoP=new Promise(r=>prontoRes=r);
@@ -103,7 +103,7 @@ async function iniciar(){
   PX.dono=!!c&&c.dono===uid;
   if(PX.dono)PX.donoNome=m.nome||'';
   else{const {data:d}=await sb.from('membros').select('nome,papel').eq('clinica_id',m.clinica_id).eq('papel','med').limit(1);PX.donoNome=(d&&d[0]&&d[0].nome)||''}
-  PX.donoCurto=primeiroNome(PX.donoNome)||'Médica';
+  PX.donoCurto=primeiroNome(PX.donoNome)||'Médico(a)';
   if(!PX.dono)try{localStorage.setItem('perfil',m.papel)}catch{}
   tirarGate();rodapeApp();botaoConta();ouvirMudancas();PX.pronto=true;prontoRes();rascIniciar(uid);
 }

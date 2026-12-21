@@ -329,7 +329,7 @@ h3.agdia{margin:0 0 6px;font-size:16px}
 <button class="gear" data-main="cfg" aria-pressed="false" aria-label="Configurações"><span aria-hidden="true">⚙</span> Configurações</button>
 <button class="gear sup" id="supBtn" aria-label="Suporte">Suporte</button>
 <button class="gear ia" id="iaBtn" aria-label="IA: ditar ou escrever receita, exames ou evolução">✦ IA</button>
-<div class="perfil"><label for="perfil">Perfil</label><select id="perfil"><option value="med">Médica</option><option value="enf">Enfermagem</option><option value="rec">Recepção</option><option value="nut">Nutricionista</option></select></div>
+<div class="perfil"><label for="perfil">Perfil</label><select id="perfil"><option value="med">Médico(a)</option><option value="enf">Enfermagem</option><option value="rec">Recepção</option><option value="nut">Nutricionista</option></select></div>
 <nav class="main" aria-label="Partes do sistema">
   <button data-main="rec" aria-pressed="false">Agenda</button>
   <button data-main="pacientes" aria-pressed="false">Pacientes</button>
@@ -1378,7 +1378,7 @@ $('#v-exames').addEventListener('click',e=>{const t=e.target.closest('button');i
 /* ---------- equipe de enfermagem ---------- */
 let equipe=[],eqLoaded=false;
 const eqNomes=()=>equipe.map(e=>e.nome).filter(Boolean);
-function pessoasFez(atual){const l=[(window.PX&&PX.donoCurto)||'Médica',...eqNomes()];if(atual&&!l.includes(atual))l.push(atual);return l}
+function pessoasFez(atual){const l=[(window.PX&&PX.donoCurto)||'Médico(a)',...eqNomes()];if(atual&&!l.includes(atual))l.push(atual);return l}
 const eqDona=()=>!papelFixo&&perfil==='med';
 function eqOpts(sel,vazio){return `<option value="">${vazio}</option>`+[...new Set([...eqNomes(),...(sel&&!eqNomes().includes(sel)?[sel]:[])])].map(n=>`<option${n===sel?' selected':''}>${esc(n)}</option>`).join('')}
 function drawEqp(){
@@ -1717,7 +1717,7 @@ document.addEventListener('click',async e=>{
     const p=copia(P(t.dataset.pid));if(!p)return;p.feitas=p.feitas||{};const k=t.dataset.sid;
     if(t.dataset.who){p.feitas[k].por=t.dataset.who;localStorage.setItem('quem-fez',t.dataset.who)}
     else if(p.feitas[k]){delete p.feitas[k]}
-    else{p.feitas[k]={por:localStorage.getItem('quem-fez')||(window.PX&&PX.donoCurto)||'Médica',em:hoje()}}
+    else{p.feitas[k]={por:localStorage.getItem('quem-fez')||(window.PX&&PX.donoCurto)||'Médico(a)',em:hoje()}}
     const i=planos.findIndex(x=>x.id===p.id);planos[i]=p;drawPlanos();salvarPac(p);return}
   if(t.dataset.edorc){editOrc=t.dataset.edorc;drawPlanos();return}
   if(t.id==='orcCancel'){editOrc=null;drawPlanos();return}
@@ -1935,14 +1935,14 @@ let podeEditar=true;
 /* ---------- bloqueios de horário ---------- */
 let bloqueios=[];
 function blOcorre(b,d){if((b.exc||[]).includes(d))return false;if(b.repetir==='semanal'){if(d<b.data||(b.ate&&d>b.ate))return false;return new Date(d+'T12:00').getDay()===new Date(b.data+'T12:00').getDay()}return b.data===d}
-function blPara(b){return b.para==='todos'?'Toda a Clínica':b.para==='med'?'Médica':b.para?.startsWith('enf:')?'Enf. '+b.para.slice(4):'Toda a Clínica'}
+function blPara(b){return b.para==='todos'?'Toda a Clínica':b.para==='med'?'Médico(a)':b.para?.startsWith('enf:')?'Enf. '+b.para.slice(4):'Toda a Clínica'}
 function blValeCom(b,enf){return b.para==='todos'||!b.para||(b.para==='med'&&!enf)||(b.para==='enf:'+enf)}
 function blDoDia(d){return bloqueios.filter(b=>blOcorre(b,d)).sort((x,y)=>String(x.diaTodo?'':x.ini).localeCompare(String(y.diaTodo?'':y.ini)))}
 function blBate(d,h,enf){return blDoDia(d).find(b=>blValeCom(b,enf)&&(b.diaTodo||(h&&h>=b.ini&&h<b.fim)))}
 function blItem(b,d){return `<div class="agi agbl"><div class="agh">${b.diaTodo?'Dia':esc(b.ini)}</div><div class="agd"><b>Bloqueado${b.diaTodo?' o Dia Inteiro':' até '+esc(b.fim)}</b><small>${esc(blPara(b))}${b.motivo?' · '+esc(b.motivo):''}${b.repetir==='semanal'?' · toda semana':''}</small></div><div class="row" style="gap:6px">${b.repetir==='semanal'?`<button class="sm" data-blexc="${esc(b.id)}" data-dia="${esc(d)}">Liberar Este Dia</button>`:''}<button class="sm" data-bldel="${esc(b.id)}">${b.repetir==='semanal'?'Tirar Bloqueio':'Desbloquear'}</button></div></div>`}
 function ferTags(d){return feriadosDe(d).map(f=>`<span class="tag fer">${esc(f.tipo==='Ponto Facultativo'?'Ponto Facultativo':'Feriado')}: ${esc(f.nome)}</span>`).join(' ')}
 function abrirBl(){$('#blDia').value=$('#agData').value||hoje();$('#blTodo').checked=false;$('#blIni').value='';$('#blFim').value='';$('#blMot').value='';$('#blRep').checked=false;$('#blAte').value='';$('#blAteW').hidden=true;$('#blAviso').textContent='';
-  $('#blPara').innerHTML='<option value="todos">Toda a Clínica</option><option value="med">Médica</option>'+eqNomes().map(n=>`<option value="enf:${esc(n)}">Enf. ${esc(n)}</option>`).join('');blTodoUi();$('#dlgBl').showModal()}
+  $('#blPara').innerHTML='<option value="todos">Toda a Clínica</option><option value="med">Médico(a)</option>'+eqNomes().map(n=>`<option value="enf:${esc(n)}">Enf. ${esc(n)}</option>`).join('');blTodoUi();$('#dlgBl').showModal()}
 function blTodoUi(){const t=$('#blTodo').checked;$('#blIni').disabled=t;$('#blFim').disabled=t}
 $('#blTodo').addEventListener('change',blTodoUi);$('#blRep').addEventListener('change',()=>{$('#blAteW').hidden=!$('#blRep').checked});
 $('#blNovo').addEventListener('click',abrirBl);
