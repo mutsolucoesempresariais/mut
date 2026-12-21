@@ -721,14 +721,14 @@ h3.agdia{margin:0 0 6px;font-size:16px}
   <div class="row" style="margin-top:12px"><button type="button" id="iaFechar">Fechar</button></div>
 </dialog>
 <script type="text/plain" id="logosrc"></script>
-<script src="jspdf.umd.min.js?v=20261221d"></script>
-<script src="config.js?v=20261221d"></script>
-<script src="supabase.js?v=20261221d"></script>
-<script src="px.js?v=20261221d"></script>
-<script src="forge.min.js?v=20261221d"></script>
-<script src="birdid.js?v=20261221d"></script>
-<script src="layout.js?v=20261221d"></script>
-<script src="ia.js?v=20261221d"></script>
+<script src="jspdf.umd.min.js?v=20261221e"></script>
+<script src="config.js?v=20261221e"></script>
+<script src="supabase.js?v=20261221e"></script>
+<script src="px.js?v=20261221e"></script>
+<script src="forge.min.js?v=20261221e"></script>
+<script src="birdid.js?v=20261221e"></script>
+<script src="layout.js?v=20261221e"></script>
+<script src="ia.js?v=20261221e"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -2180,9 +2180,17 @@ function orcNLerItens(){return [...document.querySelectorAll('#orcNItens [data-o
 function orcNSoma(){
   document.querySelectorAll('#orcNItens [data-orni]').forEach(r=>{const g=f=>r.querySelector(`[data-f="${f}"]`),q=Number(String(g('qtd').value).replace(',','.'))||1,vu=ctrNum(g('vu').value),sub=r.querySelector('[data-sub]');if(sub)sub.textContent=g('cortesia').checked?'Cortesia':(vu?ctrBRL(Math.round(q*vu*100)/100):'')});
   const itens=orcNLerItens(),soma=Math.round(itens.reduce((t,i)=>t+(i.cortesia?0:Number(i.valor)||0),0)*100)/100;const v=$('#orcNValor'),sp=$('#orcNSoma');
-  if(!v)return;const N=Math.max(1,Math.round(Number(($('#orcNParc')||{}).value)||1));
-  if(itens.length&&soma>0){v.value=soma.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});v.readOnly=true;if(sp)sp.innerHTML='<b>Total: '+esc(ctrBRL(soma))+'</b>'+(N>1?' · '+N+'x de '+esc(ctrBRL(Math.round(soma/N*100)/100)):'')}else{v.readOnly=false;if(sp)sp.textContent=''}}
+  if(!v)return;const N=Math.max(1,Math.round(Number(($('#orcNParc')||{}).value)||1)),cart=orcNCartao(($('#orcNPag')||{}).value);
+  if(itens.length&&soma>0){const tot=cart?orcNComTaxa(soma):soma;v.value=tot.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});v.readOnly=true;
+    if(sp)sp.innerHTML=(cart?'Itens: '+esc(ctrBRL(soma))+' · <b>No cartão, com a taxa de '+ORCN_TAXA+'% embutida: '+esc(ctrBRL(tot))+'</b>':'<b>Total: '+esc(ctrBRL(tot))+'</b>')+(N>1?' · '+N+'x de '+esc(ctrBRL(Math.round(tot/N*100)/100)):'')+(cart&&N>3?'<br><small>Sem juros só até 3x.</small>':'')}
+  else{v.readOnly=false;if(sp)sp.textContent=''}}
+/* cartão de crédito: até 3x sem juros, com a taxa da maquininha (15%) embutida no valor */
+const ORCN_TAXA=15;
+function orcNBase(d){return Math.round((d.itens||[]).reduce((t,i)=>t+(i.cortesia?0:Number(i.valor)||0),0)*100)/100}
+function orcNCartao(f){return /cart[aã]o de cr[eé]dito/i.test(String(f||''))}
+function orcNComTaxa(v){return Math.round(v*(1+ORCN_TAXA/100)*100)/100}
 document.addEventListener('input',e=>{if(e.target.closest&&(e.target.closest('#orcNItens')||e.target.id==='orcNParc'))orcNSoma()});
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='orcNPag')orcNSoma()});
 document.addEventListener('change',e=>{if(e.target.closest&&e.target.closest('#orcNItens'))orcNSoma()});
 document.addEventListener('input',e=>{const t=e.target;if(!t||!t.matches||!t.matches('#orcNItens [data-f="nome"]'))return;const r=t.closest('[data-orni]'),vu=r&&r.querySelector('[data-f="vu"]');const pr=orcPrecoDe(t.value);
   if(vu&&pr!=null&&(!vu.value.trim()||vu.dataset.auto==='1')){vu.value=String(pr).replace('.',',');vu.dataset.auto='1';orcNSoma()}},true);
@@ -2238,7 +2246,8 @@ function orcPropostaPdf(d){
   if(d.sessoes&&d.sessoes.length){titulo('Cronograma');tabela([{t:'Visita',w:70},{t:'Data',w:54},{t:'Aplicações',w:50}],d.sessoes.map((s,i)=>[s.nome||('Visita '+(i+1)),s.data?fmtData(s.data)+(s.hora?' '+s.hora:''):'A combinar',(s.itens||[]).join(', ')||'—']))}
   titulo('Investimento');
   const linhas=(d.itens||[]).map(i=>[orcNomePac(i.nome),String(i.qtd??1),i.cortesia?'Cortesia':(ctrBRL(Number(i.valor)||0)||'R$ 0,00')]);
-  tabela([{t:'Item',w:104},{t:'Qtd. / Aplicações',w:36},{t:'Valor',w:34,a:'right'}],linhas,['Total',ctrBRL(d.total)||'R$ 0,00']);
+  tabela([{t:'Item',w:104},{t:'Qtd. / Aplicações',w:36},{t:'Valor',w:34,a:'right'}],linhas,[orcNCartao(d.pagamento)&&(d.itens||[]).length&&d.total>orcNBase(d)+0.009?'Total no cartão (taxa de '+ORCN_TAXA+'% inclusa)':'Total',ctrBRL(d.total)||'R$ 0,00']);
+  if(orcNCartao(d.pagamento)&&d.total>orcNBase(d)+0.009){doc.setFontSize(10);doc.setTextColor(...TINTA);quebra(7);doc.text('No Pix: '+(ctrBRL(orcNBase(d))||''),m,y);y+=6}
   const N=d.parcelas||1;
   if(N>1||d.pagamento){doc.setFontSize(10);doc.setTextColor(...TINTA);quebra(7);doc.text('Pagamento: '+[N>1?N+'x de '+(ctrBRL(Math.round(d.total/N*100)/100)||''):'à vista',d.pagamento].filter(Boolean).join(' · '),m,y);y+=8}
   const cond=String(d.obs||'').split(/\n+/).map(x=>x.trim()).filter(Boolean);
@@ -2329,10 +2338,10 @@ function orcNovoUi(){if(orcNovoUiFeito)return;orcNovoUiFeito=true;
       const pac=pacientes.find(x=>norm(x.nome)===norm(paciente));
       const ant=orcNovoEdit&&orcNovoEdit.id?orcNovos.find(x=>x.id===orcNovoEdit.id)||orcNovoEdit:{};
       const id=(orcNovoEdit&&orcNovoEdit.id)||('o'+Date.now().toString(36));
-      const itens=orcNLerItens();orcPrecosAprender(itens);let valorF=valor;const soma=itens.reduce((t,i)=>t+(i.cortesia?0:Number(i.valor)||0),0);if(itens.length&&soma>0)valorF=String(Math.round(soma*100)/100).replace('.',',');
+      const itens=orcNLerItens();orcPrecosAprender(itens);let valorF=valor;const soma=itens.reduce((t,i)=>t+(i.cortesia?0:Number(i.valor)||0),0);const cartao=orcNCartao(pagamento);if(itens.length&&soma>0)valorF=String(cartao?orcNComTaxa(soma):Math.round(soma*100)/100).replace('.',',');
       if(!(ctrNum(valorF)>0)){toast('Confira o valor total');return}
       const descricao=g('orcNDesc');
-      const doc={...JSON.parse(JSON.stringify(ant)),paciente:pac?pac.nome:paciente,pacId:pac?pac.id:(ant.pacId||''),plano,valor:valorF,itens,descricao,parcelas:String(parcelas),pagamento,inicio,obs,status:ant.status||'Aberto',criado:ant.criado||Date.now(),atualizado:Date.now()};delete doc.id;
+      const doc={...JSON.parse(JSON.stringify(ant)),paciente:pac?pac.nome:paciente,pacId:pac?pac.id:(ant.pacId||''),plano,valor:valorF,itens,descricao,parcelas:String(parcelas),pagamento,inicio,obs,status:ant.status||'Aberto',criado:ant.criado||Date.now(),atualizado:Date.now()};if(cartao&&itens.length&&soma>0){doc.valorBase=String(Math.round(soma*100)/100).replace('.',',');doc.taxaCartao=ORCN_TAXA}else{delete doc.valorBase;delete doc.taxaCartao}delete doc.id;
       try{await db.doc('orcamentos/'+id).set(doc);const i=orcNovos.findIndex(x=>x.id===id);if(i>=0)orcNovos[i]={id,...doc};else orcNovos.unshift({id,...doc});orcNovoEdit=null;drawOrcNovos();toast('Orçamento salvo')}catch{toast('Não consegui salvar o orçamento. Tente de novo.')}return}
     if(d.orcnfechou){const o=orcNovos.find(x=>x.id===d.orcnfechou);if(!o||o.finLancado||orcNovoEmCurso.has(o.id))return;if(!(ctrNum(o.valor)>0)){toast('Confira o valor do orçamento antes de lançar no Financeiro');return}
       try{await db.doc('orcamentos/'+o.id).set({...JSON.parse(JSON.stringify(o)),status:'Fechado',atualizado:Date.now()});o.status='Fechado'}catch{toast('Não consegui marcar como fechado. Tente de novo.');return}
@@ -2717,8 +2726,8 @@ try{new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData'){co
 tcAll(document.body);
 
 </script>
-<script src="meds.js?v=20261221d"></script>
-<script src="esp.js?v=20261221d"></script>
+<script src="meds.js?v=20261221e"></script>
+<script src="esp.js?v=20261221e"></script>
 <style id="pxA4Ctrl">
 /* Receita de Controle Especial: folha em proporção A4 na tela, assinatura e quadros no rodapé (vence a regra antiga do layout.js) */
 .sheet.sheet:has(.boxes){aspect-ratio:210/297!important;min-height:auto!important;display:flex!important;flex-direction:column!important}
