@@ -193,7 +193,16 @@ window.pxr={async use(nome){
 
 
 /* ---------- Assinatura Asaas (Pix QR Code e Cartão de Crédito — sem boleto) ---------- */
-async function criarCheckoutPrescria({plan_code, billing_type, cpf_cnpj, name}){
+/* Tabela oficial 21/12/2026: valor por mês em cada plano */
+const PRECO_PRESCRIA={monthly:{start:499,elite:799},annual:{start:399,elite:699}};
+/* valor que o servidor informou para a cobrança gerada (quando informa) */
+function valorCobranca(o){
+  if(!o)return null;
+  for(const k of['amount_cents','price_cents','value_cents'])if(Number(o[k])>0)return Number(o[k])/100;
+  for(const k of['value','amount','valor','price'])if(Number(o[k])>0)return Number(o[k]);
+  return null;
+}
+async function criarCheckoutPrescria({plan_code, billing_cycle, billing_type, cpf_cnpj, name}){
   const {data:{session}}=await sb.auth.getSession();
   const token=session&&session.access_token;
   if(!token)throw new Error('Entre com seu login e senha para contratar.');
@@ -202,20 +211,25 @@ async function criarCheckoutPrescria({plan_code, billing_type, cpf_cnpj, name}){
   const res=await fetch(CFG.url.replace(/\/+$/,'')+'/functions/v1/asaas-create-checkout',{
     method:'POST',
     headers:{'Content-Type':'application/json','Authorization':'Bearer '+token,'apikey':CFG.key},
-    body:JSON.stringify({product_code:'prescria',plan_code:plan_code==='elite'?'elite':'start',billing_cycle:'annual',billing_type:bt==='CREDIT_CARD'?'CREDIT_CARD':'PIX',cpf_cnpj,name})
+    body:JSON.stringify({product_code:'prescria',plan_code:plan_code==='elite'?'elite':'start',billing_cycle:billing_cycle==='annual'?'annual':'monthly',billing_type:bt==='CREDIT_CARD'?'CREDIT_CARD':'PIX',cpf_cnpj,name})
   });
   const out=await res.json().catch(()=>({}));
   if(!res.ok||!out.ok)throw new Error(out.error||out.message||'Não foi possível gerar a cobrança.');
   return out;
 }
+PX.checkout=criarCheckoutPrescria;PX.precos=PRECO_PRESCRIA;PX.valorCobranca=valorCobranca;PX.totalAno=pl=>'Total do ano: '+(PRECO_PRESCRIA.annual[pl]*12).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})+' (12 x R$ '+PRECO_PRESCRIA.annual[pl]+')';
 function montarCheckoutPrescria(el){
   if(!el)return;
   el.innerHTML=`<div style="text-align:left;margin:12px 0;padding:14px;border-radius:12px;background:rgba(214,178,110,.10)">
-    <p style="margin:0 0 8px;font-weight:600">Escolha o plano anual e pague por Pix ou cartão de crédito</p>
+    <p style="margin:0 0 8px;font-weight:600">Escolha o plano e pague por Pix ou cartão de crédito</p>
     <form class="pxChkF">
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
-        <label style="display:flex;gap:6px;align-items:flex-start;padding:8px;border-radius:8px;background:rgba(255,255,255,.06);cursor:pointer"><input type="radio" name="plano" value="start" checked><span><strong>Start</strong><br><small>R$ 399/mês no plano anual</small></span></label>
-        <label style="display:flex;gap:6px;align-items:flex-start;padding:8px;border-radius:8px;background:rgba(255,255,255,.06);cursor:pointer"><input type="radio" name="plano" value="elite"><span><strong>Elite</strong><br><small>R$ 699/mês no plano anual</small></span></label>
+        <label style="display:flex;gap:6px;align-items:center;padding:8px;border-radius:8px;background:rgba(255,255,255,.06);cursor:pointer"><input type="radio" name="ciclo" value="monthly" checked><span><strong>Mensal</strong></span></label>
+        <label style="display:flex;gap:6px;align-items:center;padding:8px;border-radius:8px;background:rgba(255,255,255,.06);cursor:pointer"><input type="radio" name="ciclo" value="annual"><span><strong>Anual</strong></span></label>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
+        <label style="display:flex;gap:6px;align-items:flex-start;padding:8px;border-radius:8px;background:rgba(255,255,255,.06);cursor:pointer"><input type="radio" name="plano" value="start" checked><span><strong>Start</strong><br><small class="pxVl" data-pl="start"></small></span></label>
+        <label style="display:flex;gap:6px;align-items:flex-start;padding:8px;border-radius:8px;background:rgba(255,255,255,.06);cursor:pointer"><input type="radio" name="plano" value="elite"><span><strong>Elite</strong><br><small class="pxVl" data-pl="elite"></small></span></label>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
         <label style="display:flex;gap:6px;align-items:center;padding:8px;border-radius:8px;background:rgba(255,255,255,.06);cursor:pointer"><input type="radio" name="forma" value="PIX" checked><span><strong>Pix</strong> (QR Code)</span></label>
@@ -230,14 +244,16 @@ function montarCheckoutPrescria(el){
     <div class="pxChkR" style="margin-top:10px"></div>
   </div>`;
   const f=el.querySelector('.pxChkF'),err=el.querySelector('.pxErr'),btn=el.querySelector('.pxChkB'),res=el.querySelector('.pxChkR');
+  const verCiclo=()=>{const c=new FormData(f).get('ciclo')==='annual'?'annual':'monthly';f.querySelectorAll('.pxVl').forEach(x=>{x.textContent='R$ '+PRECO_PRESCRIA[c][x.dataset.pl]+' por mês no plano '+(c==='annual'?'anual. '+PX.totalAno(x.dataset.pl):'mensal')});return c};
+  f.querySelectorAll('input[name=ciclo]').forEach(i=>i.onchange=()=>{verCiclo();res.innerHTML=''});verCiclo();
   f.onsubmit=async ev=>{
     ev.preventDefault();err.textContent='';res.innerHTML='';
-    const fd=new FormData(f),plano=String(fd.get('plano')||'start'),forma=String(fd.get('forma')||'PIX'),nome=String(fd.get('nome')||'').trim(),cpf=String(fd.get('cpf')||'').replace(/\D/g,'');
+    const fd=new FormData(f),ciclo=verCiclo(),plano=String(fd.get('plano')||'start'),forma=String(fd.get('forma')||'PIX'),nome=String(fd.get('nome')||'').trim(),cpf=String(fd.get('cpf')||'').replace(/\D/g,'');
     if(cpf.length!==11&&cpf.length!==14){err.textContent='Informe um CPF (11 dígitos) ou CNPJ (14 dígitos) válido.';return}
     btn.disabled=true;btn.textContent='Gerando cobrança…';
     try{
-      const out=await criarCheckoutPrescria({plan_code:plano,billing_type:forma,cpf_cnpj:cpf,name:nome});
-      let html='';
+      const out=await criarCheckoutPrescria({plan_code:plano,billing_cycle:ciclo,billing_type:forma,cpf_cnpj:cpf,name:nome});
+      const vl=valorCobranca(out);let html=`<p style="margin:0 0 8px;font-weight:600">Mut PrescrIA ${plano==='elite'?'Elite':'Start'}, plano ${ciclo==='annual'?'anual':'mensal'}: R$ ${PRECO_PRESCRIA[ciclo][plano]} por mês${ciclo==='annual'?'. '+PX.totalAno(plano):''}${vl?`<br>Valor desta cobrança: ${h(vl.toLocaleString('pt-BR',{style:'currency',currency:'BRL'}))}`:''}</p>`;
       if(out.pix_qr_code&&out.pix_qr_code.encodedImage){
         html+='<div style="text-align:center;padding:10px;border-radius:10px;background:#fff;color:#111"><p style="margin:0 0 6px;font-weight:600">Escaneie o QR Code Pix</p><img src="data:image/png;base64,'+h(out.pix_qr_code.encodedImage)+'" alt="QR Code Pix" style="max-width:210px;width:100%;height:auto;display:block;margin:0 auto 8px">'+(out.pix_qr_code.payload?'<textarea readonly rows="3" style="width:100%;font-size:11px;box-sizing:border-box">'+h(out.pix_qr_code.payload)+'</textarea><button type="button" class="pri pxCpPix" style="width:100%;margin-top:6px">Copiar código Pix</button>':'')+'</div>';
       }

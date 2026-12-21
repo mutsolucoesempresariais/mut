@@ -3245,11 +3245,10 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    Não mexe no px.js. Usa window.PX.sb e PX.status, que o sistema já expõe.
    - Teste vencido (PX.status.expirado): tela de assinatura por cima de tudo, com abas Pix e Cartão de crédito.
    - Em teste: faixa discreta "Teste grátis: faltam X dias · Assinar".
-   - Preços vêm do banco (px_precos: start 399, elite 699); se o banco não responder, usa os mesmos valores.
-   Precisa no Supabase: cobranca-1-banco.sql e a função asaas-checkout. */
+   - 21/12/2026: plano mensal ou anual, pela mesma cobrança da Minha Conta (PX.checkout, função asaas-create-checkout). */
 (function(){
   if (window.__pxCobranca) return; window.__pxCobranca = true;
-  var PADRAO = { start: 399, elite: 699 };
+  var PADRAO = { monthly: { start: 499, elite: 799 }, annual: { start: 399, elite: 699 } }; /* tabela oficial 21/12/2026, por mês */
   var NOMES = { start: 'Start', elite: 'Elite' };
   var brl = function(v){ return Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); };
   var esc = function(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]; }); };
@@ -3274,22 +3273,26 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     return Promise.resolve(c.rpc('px_assinatura')).then(function(r){ return (r && !r.error && r.data) || null; }).catch(function(){ return null; });
   }
 
+  function conferir(){ var c = sb(); return Promise.resolve(c.rpc('px_status')).then(function(r){ if (r && !r.error && r.data && PX.status && PX.status.expirado && !r.data.expirado) return true; return situacao().then(function(s){ return !!(s && s.status === 'ativa' && !s.expirado); }); }).catch(function(){ return false; }); }
+
   function tela(a, bloqueado){
     estilo(); var velho = document.getElementById('pxCob'); if (velho) velho.remove();
-    var pr = (a && a.precos) || {}; var preco = function(k){ return pr[k] != null ? Number(pr[k]) : PADRAO[k]; };
+    var ciclo = 'monthly'; var nomeC = function(){ return ciclo === 'annual' ? 'anual' : 'mensal'; }; var preco = function(k){ return ((window.PX && PX.precos) || PADRAO)[ciclo][k]; };
     var dono = !a || a.dono !== false;
     var plano = (a && (a.plano === 'start' || a.plano === 'elite')) ? a.plano : 'elite';
     var forma = (a && a.forma === 'PIX') ? 'PIX' : 'CREDIT_CARD';
     var d = document.createElement('div'); d.id = 'pxCob'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true');
     var corpo = dono ? (
-      ['start','elite'].map(function(k){ return '<label class="pl" data-pl="'+k+'"><input type="radio" name="pxCobPl" value="'+k+'"'+(k===plano?' checked':'')+'><span><b>'+NOMES[k]+'</b> · <span class="v">'+esc(brl(preco(k)))+'/mês</span></span></label>'; }).join('')+
+      '<div class="abas" role="tablist" style="margin:0 0 6px"><button type="button" role="tab" data-ci="monthly">Mensal</button><button type="button" role="tab" data-ci="annual">Anual</button></div>'+
+      ['start','elite'].map(function(k){ return '<label class="pl" data-pl="'+k+'"><input type="radio" name="pxCobPl" value="'+k+'"'+(k===plano?' checked':'')+'><span><b>'+NOMES[k]+'</b> · <span class="v" data-vl="'+k+'"></span></span></label>'; }).join('')+
       '<div class="abas" role="tablist"><button type="button" role="tab" data-fo="CREDIT_CARD">Cartão de crédito</button><button type="button" role="tab" data-fo="PIX">Pix</button></div>'+
       '<div class="aba" id="pxCobAba"></div>'+
+      '<label class="doc" for="pxCobNome">Nome completo ou razão social</label><input type="text" id="pxCobNome" autocomplete="name" maxlength="120" value="'+esc((window.PX && PX.nome) || '')+'">'+
       '<label class="doc" for="pxCobDoc">CPF ou CNPJ de quem vai pagar</label><input type="text" id="pxCobDoc" inputmode="numeric" autocomplete="off" maxlength="18">'+
       '<button type="button" class="bt" id="pxCobIr">Ir para o pagamento</button><div class="err" id="pxCobErr"></div><div id="pxCobLk"></div>'
     ) : '<p class="sub">Peça à médica responsável pelo consultório para assinar o Mut PrescrIA.</p>';
     d.innerHTML = '<div class="cx"><h2>'+(bloqueado ? 'Seu teste grátis terminou' : 'Assine o Mut PrescrIA')+'</h2>'+
-      '<p class="sub">'+(bloqueado ? 'Para continuar usando o Mut PrescrIA, escolha um plano. O acesso volta assim que o pagamento for confirmado.' : 'Mensal, sem fidelidade. Pagamento por cartão de crédito ou Pix.')+'</p>'+
+      '<p class="sub">'+(bloqueado ? 'Para continuar usando o Mut PrescrIA, escolha um plano. O acesso volta assim que o pagamento for confirmado.' : 'Plano mensal ou anual. Pagamento por cartão de crédito ou Pix.')+'</p>'+
       corpo + '<button type="button" class="bt bt2" id="pxCobSai">'+(bloqueado ? 'Sair' : 'Agora não')+'</button>'+
       '<p class="rod">Pagamento seguro pelo Asaas · Mut Soluções Empresariais</p></div>';
     document.body.appendChild(d);
@@ -3300,27 +3303,34 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     if (!dono) return d;
     var marca = function(){ [].forEach.call(d.querySelectorAll('.pl'), function(l){ l.classList.toggle('on', l.querySelector('input').checked); }); };
     [].forEach.call(d.querySelectorAll('input[name=pxCobPl]'), function(i){ i.onchange = marca; }); marca();
-    var aba = function(f){ forma = f; [].forEach.call(d.querySelectorAll('.abas button'), function(b){ b.setAttribute('aria-selected', b.dataset.fo === f ? 'true' : 'false'); });
+    var aba = function(f){ forma = f; [].forEach.call(d.querySelectorAll('.abas button[data-fo]'), function(b){ b.setAttribute('aria-selected', b.dataset.fo === f ? 'true' : 'false'); });
       d.querySelector('#pxCobAba').textContent = f === 'CREDIT_CARD'
-        ? 'Você digita os dados do cartão na página segura do Asaas. A mensalidade é cobrada todo mês no mesmo cartão.'
-        : 'O código Pix aparece na página do Asaas. Todo mês chega uma nova cobrança por Pix.'; };
-    [].forEach.call(d.querySelectorAll('.abas button'), function(b){ b.onclick = function(){ aba(b.dataset.fo); }; }); aba(forma);
+        ? 'Você digita os dados do cartão na página segura do Asaas.'
+        : 'Você paga com o QR Code ou o código Pix.'; };
+    [].forEach.call(d.querySelectorAll('.abas button[data-fo]'), function(b){ b.onclick = function(){ aba(b.dataset.fo); }; }); aba(forma);
+    var verC = function(c){ ciclo = c === 'annual' ? 'annual' : 'monthly'; [].forEach.call(d.querySelectorAll('.abas button[data-ci]'), function(b){ b.setAttribute('aria-selected', b.dataset.ci === ciclo ? 'true' : 'false'); });
+      [].forEach.call(d.querySelectorAll('[data-vl]'), function(x){ x.textContent = brl(preco(x.dataset.vl))+' por mês no plano '+nomeC()+(ciclo === 'annual' && PX.totalAno ? '. '+PX.totalAno(x.dataset.vl) : ''); }); d.querySelector('#pxCobLk').innerHTML = ''; };
+    [].forEach.call(d.querySelectorAll('.abas button[data-ci]'), function(b){ b.onclick = function(){ verC(b.dataset.ci); }; }); verC('monthly');
     var ir = d.querySelector('#pxCobIr'), err = d.querySelector('#pxCobErr'), lk = d.querySelector('#pxCobLk');
     ir.onclick = function(){
       err.textContent = ''; var doc = (d.querySelector('#pxCobDoc').value || '').replace(/\D/g, '');
       if (doc.length !== 11 && doc.length !== 14) { err.textContent = 'Escreva o CPF (11 números) ou o CNPJ (14 números).'; return; }
+      var nomeP = (d.querySelector('#pxCobNome').value || '').trim(); if (nomeP.length < 3) { err.textContent = 'Escreva o nome completo ou a razão social.'; return; }
       var pl = (d.querySelector('input[name=pxCobPl]:checked') || {}).value || 'elite';
       ir.disabled = true; ir.textContent = 'Abrindo o pagamento...';
-      var c = sb();
-      Promise.resolve(c.functions.invoke('asaas-checkout', { body: { plano: pl, forma: forma, cpfCnpj: doc } })).then(function(r){
-        if (r && r.error) { var ctx = r.error.context; return Promise.resolve(ctx && ctx.json ? ctx.json() : null).catch(function(){ return null; }).then(function(j){ throw new Error((j && j.erro) || 'Não consegui abrir o pagamento agora. Tente de novo em instantes.'); }); }
-        var links = (r && r.data && r.data.links) || []; var l = links.filter(function(x){ return x.produto === pl; })[0] || links[0];
-        if (!l || !/^https:\/\//.test(l.url || '')) throw new Error('Não consegui abrir o pagamento agora. Tente de novo em instantes.');
+      var cic = ciclo, vm = preco(pl), nm = nomeC();
+      Promise.resolve().then(function(){ return window.PX.checkout({ plan_code: pl, billing_cycle: cic, billing_type: forma, cpf_cnpj: doc, name: nomeP }); }).then(function(o){
+        var url = /^https:\/\//.test((o && o.checkout_url) || '') ? o.checkout_url : ''; var q = (o && o.pix_qr_code) || {};
+        if (!url && !q.payload && !q.encodedImage) throw new Error('Não consegui abrir o pagamento agora. Tente de novo em instantes.');
         ir.disabled = false; ir.textContent = 'Ir para o pagamento';
-        lk.innerHTML = '<a class="bt" id="pxCobAbrir" href="'+esc(l.url)+'" target="_blank" rel="noopener">Abrir o pagamento · '+esc(brl(l.valor != null ? l.valor : preco(pl)))+'</a>'+
+        var vl = PX.valorCobranca ? PX.valorCobranca(o) : null;
+        lk.innerHTML = '<p class="aba"><b>'+esc(NOMES[pl])+', plano '+nm+': '+esc(brl(vm))+' por mês</b>'+(cic === 'annual' && PX.totalAno ? '<br>'+esc(PX.totalAno(pl)) : '')+(vl ? '<br>Valor desta cobrança: '+esc(brl(vl)) : '')+'</p>'+
+          (q.encodedImage ? '<img alt="QR Code Pix" style="display:block;margin:8px auto;max-width:210px;width:100%;background:#fff;border-radius:10px" src="data:image/png;base64,'+esc(q.encodedImage)+'">' : '')+
+          (q.payload ? '<textarea readonly rows="3" style="width:100%;box-sizing:border-box;font-size:11px">'+esc(q.payload)+'</textarea><button type="button" class="bt" id="pxCobCp">Copiar código Pix</button>' : '')+
+          (url ? '<a class="bt'+(q.payload ? ' bt2' : '')+'" id="pxCobAbrir" href="'+esc(url)+'" target="_blank" rel="noopener">Abrir o pagamento</a>' : '')+
           '<p class="aba">Depois de pagar, volte aqui. O acesso libera sozinho quando o pagamento é confirmado.</p><button type="button" class="bt bt2" id="pxCobJa">Já paguei, conferir agora</button>';
-        try { window.open(l.url, '_blank', 'noopener'); } catch (e) {}
-        lk.querySelector('#pxCobJa').onclick = function(){ situacao().then(function(s){ if (s && s.status === 'ativa' && !s.expirado) location.reload(); else err.textContent = 'Ainda não recebi a confirmação. O Pix costuma entrar em poucos minutos; o cartão, na hora.'; }); };
+        var cp = lk.querySelector('#pxCobCp'); if (cp) cp.onclick = function(){ try { navigator.clipboard.writeText(q.payload); cp.textContent = 'Código Pix copiado!'; } catch (e) {} };
+        lk.querySelector('#pxCobJa').onclick = function(){ conferir().then(function(ok){ if (ok) location.reload(); else err.textContent = 'Ainda não recebi a confirmação. O Pix costuma entrar em poucos minutos; o cartão, na hora.'; }); };
       }).catch(function(e){ ir.disabled = false; ir.textContent = 'Ir para o pagamento'; err.textContent = (e && e.message) || 'Sem internet agora. Tente de novo.'; });
     };
     return d;
