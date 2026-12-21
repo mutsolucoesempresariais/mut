@@ -385,14 +385,16 @@ function entrarBirdId(){
   const s=sessao();if(s)return Promise.resolve(s);
   return new Promise(res=>{
     let cpf='';try{cpf=localStorage.getItem(CPFK)||''}catch(e){}
-    const d=janela('<h3>Assinar com BirdID</h3><p>Abra o app BirdID no celular e digite o código que aparece lá. Você digita só uma vez e assina tudo até o fim do dia.</p>'+
-      '<label for="pxbCpf">Seu CPF</label><input id="pxbCpf" inputmode="numeric" autocomplete="off" value="'+esc(mascaraCpf(cpf))+'" placeholder="000.000.000-00">'+
+    const d=janela('<h3>Assinar com BirdID</h3><p>Digite o código do app BirdID do seu celular. Vale para assinar tudo até o fim do dia.</p>'+
+      '<div id="pxbCpfBox"'+(cpf?' hidden':'')+'><label for="pxbCpf">Seu CPF (só na primeira vez)</label><input id="pxbCpf" inputmode="numeric" autocomplete="off" value="'+esc(mascaraCpf(cpf))+'" placeholder="000.000.000-00"></div>'+
+      (cpf?'<p class="sub" id="pxbCpfLin" style="margin:0 0 6px">CPF final '+esc(cpf.slice(-4,-2)+'-'+cpf.slice(-2))+' · <button type="button" id="pxbTroca" style="background:none;border:0;padding:0;width:auto;min-height:0;text-decoration:underline;cursor:pointer;color:inherit;font:inherit">trocar</button></p>':'')+
       '<label for="pxbCod">Código do app BirdID</label><input id="pxbCod" class="cod" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="······">'+
       '<div class="err" id="pxbErr"></div>'+
       '<div class="row"><button type="button" id="pxbCan">Cancelar</button><button type="button" class="pri" id="pxbOk">Assinar</button></div>');
     const $=id=>d.querySelector('#'+id);let fim=false;
     const sair=v=>{if(fim)return;fim=true;fechar();res(v)};
     $('pxbCpf').addEventListener('input',e=>{e.target.value=mascaraCpf(e.target.value)});
+    if($('pxbTroca'))$('pxbTroca').onclick=()=>{$('pxbCpfBox').hidden=false;$('pxbCpfLin').remove();$('pxbCpf').value='';$('pxbCpf').focus()};
     $('pxbCan').onclick=()=>sair(null);d.addEventListener('cancel',e=>{e.preventDefault();sair(null)},{once:true});
     (cpf?$('pxbCod'):$('pxbCpf')).focus();
     const ir=async()=>{
