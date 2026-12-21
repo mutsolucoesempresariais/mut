@@ -2,8 +2,7 @@
    - Certificado A1: 100% local no navegador (PAdES-BES / CAdES-BES com signingCertificateV2, validável em validar.iti.gov.br).
      O arquivo .pfx/.p12 e a senha ficam apenas na memória desta aba e nunca saem do aparelho.
    - BirdID (Soluti): usa a função "birdid" do Supabase quando ativa; se ainda não ligada, baixa o PDF e exibe guia rápido em 1 passo.
-   - VIDaaS (CFM): certificado gratuito do CFM para médicos em dia com o CRM (certificadodigital.cfm.org.br).
-   - Memed: espaço reservado no menu do PrescrIA (Em breve). */
+   - VIDaaS (CFM): certificado gratuito do CFM para médicos em dia com o CRM (certificadodigital.cfm.org.br). */
 (function(){
 'use strict';
 const SESS='pxBirdIdSessao',CPFK='pxBirdIdCpf',SUBK='pxBirdIdSub',METK='mutAssMetodo';
@@ -474,7 +473,7 @@ function mostrarGuiaVidaas(){
 
 /* ---------- Modal multiopção de assinatura ---------- */
 function abrirModalEscolha(opcoes){
-  const mostrarMemed=opcoes&&opcoes.mostrarMemed!==undefined?opcoes.mostrarMemed:true;
+  const mostrarMemed=false;
   const saved=metodoSalvo();
   let atual=(saved==='birdid'||saved==='vidaas'||saved==='a1')?saved:'a1';
 

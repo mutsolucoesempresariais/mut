@@ -370,7 +370,7 @@ h3.agdia{margin:0 0 6px;font-size:16px}
 
 <div id="v-receitas" data-nosave>
 <nav class="kits" id="rxSeg" aria-label="Tipo de receita" style="justify-content:center;margin:0 0 14px"><button data-rx="manip" aria-pressed="true">Manipulados</button><button data-rx="injetaveis" aria-pressed="false">Injetáveis</button><button data-rx="implantes" aria-pressed="false">Implantes</button><button data-rx="medicamentos" aria-pressed="false">Medicamentos</button><button data-rx="branco" aria-pressed="false">Receita em Branco</button><button data-rx="controle" aria-pressed="false">Controle especial</button></nav>
-<div class="memed" style="margin:0 0 14px"><b>Memed</b><span style="display:flex;gap:8px;flex-wrap:wrap"><a class="memedBtn" href="https://memed.com.br/accounts" target="_blank" rel="noopener">Abrir Memed</a><a class="memedBtn" href="https://sncr.anvisa.gov.br/" target="_blank" rel="noopener" title="Receita de controle especial no sistema oficial da Anvisa, com a conta gov.br">Receita de Controlado (SNCR)</a></span></div>
+<div class="memed" style="margin:0 0 14px"><b>Receitas</b><span style="display:flex;gap:8px;flex-wrap:wrap"><a class="memedBtn" href="https://sncr.anvisa.gov.br/" target="_blank" rel="noopener" title="Receita de controle especial no sistema oficial da Anvisa, com a conta gov.br">Receita de Controlado (SNCR)</a></span></div>
 <div id="rxManip" class="grid">
 <section>
   <div class="box">
@@ -710,7 +710,6 @@ h3.agdia{margin:0 0 6px;font-size:16px}
 <script src="config.js"></script>
 <script src="supabase.js"></script>
 <script src="px.js"></script>
-<script src="memed.js"></script>
 <script src="forge.min.js"></script>
 <script src="birdid.js"></script>
 <script src="layout.js"></script>
@@ -1123,7 +1122,7 @@ const INJ_PADRAO=[
  {id:'carn',g:'Outros',nome:'L-carnitina',conc:'',vias:['Endovenosa (EV)','Intramuscular (IM)'],conferir:INJ_MAN}
 ].map(x=>({...x,rascunho:true}));
 let injDb=[];
-/* ---------- medicamentos industrializados (receita simples; plano B sem a Memed) ---------- */
+/* ---------- medicamentos industrializados (receita simples) ---------- */
 const MED_VIAS=['Oral','Transdérmica','Vaginal','Sublingual','Tópica','Intramuscular (IM)','Subcutânea (SC)'],MED_QTD=['1 caixa','2 caixas','3 caixas','1 frasco','2 frascos'];
 let medDb=[];
 const medUso=v=>({'Oral':'Uso oral','Transdérmica':'Uso transdérmico','Vaginal':'Uso vaginal','Sublingual':'Uso sublingual','Tópica':'Uso tópico','Intramuscular (IM)':'Uso intramuscular','Subcutânea (SC)':'Uso subcutâneo'})[v]||('Uso '+viaTxt(v));
