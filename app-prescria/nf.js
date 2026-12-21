@@ -98,8 +98,7 @@ async function selo(){
 /* ---------- desenho do painel ---------- */
 function desenha(){
   const p=document.getElementById('pxNf');if(!p)return;p.dataset.desenhado='1';
-  const pl=planoCache;
-  if(pl&&!pl.elite){
+  const pl=planoCache;if(!pl||!pl.elite){
     p.innerHTML=`<div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Ler nota fiscal <span class="pxNfSelo">Plano Elite</span></h2><button type="button" class="sm" data-nf="fechar">Fechar</button></div>
     <div class="pxNfBloq"><p>A leitura de nota fiscal por foto ou pelo XML, com cadastro automático dos produtos no estoque, faz parte do <b>plano Elite</b>.</p></div>`;return;
   }
@@ -178,7 +177,7 @@ const PROMPT_NF=()=>'Foto de uma nota fiscal, cupom fiscal ou recibo de compra d
  +'Liste TODOS os produtos da nota. Responda só JSON: {"fornecedor":"nome da loja/distribuidor ou vazio","numero":"número da nota ou vazio","data":"AAAA-MM-DD ou vazio",'
  +'"itens":[{"nome":"descrição do produto como está na nota","qtd":número,"unidade":"unidade como está (un, cx, fr, amp...) ou vazio","valorUnit":número ou null,"valorTotal":número do item ou null,"lote":"texto ou vazio","validade":"AAAA-MM-DD ou vazio"}]}. '
  +'Valores em número com ponto decimal. Copie só o que está escrito; não invente itens nem valores. Se não der para ler um campo, deixe vazio ou null. Não inclua totais, descontos, frete, troco ou formas de pagamento como itens.';
-async function aoFoto(f){
+async function aoFoto(f){const pl0=await plano();if(!pl0||!pl0.elite){aviso('A leitura de nota fiscal é do plano Elite.');return}
   const sb=window.PX&&PX.sb;lendo=true;diz('Lendo a foto da nota…');redesenha();
   try{
     if(!sb)throw new Error('sem conexão');
