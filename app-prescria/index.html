@@ -1128,9 +1128,9 @@ const MED_VIAS=['Oral','Transdérmica','Vaginal','Sublingual','Tópica','Intramu
 let medDb=[];
 const medUso=v=>({'Oral':'Uso oral','Transdérmica':'Uso transdérmico','Vaginal':'Uso vaginal','Sublingual':'Uso sublingual','Tópica':'Uso tópico','Intramuscular (IM)':'Uso intramuscular','Subcutânea (SC)':'Uso subcutâneo'})[v]||('Uso '+viaTxt(v));
 const medNome=it=>[it.nome||it.med||'',it.dose||'',it.forma||''].filter(Boolean).join(' ');
-function medCatalogo(){return medDb.filter(x=>!x.removido).sort((a,b)=>String(a.nome).localeCompare(String(b.nome),'pt'))}
+function medCatalogo(){const ids=new Set(medDb.map(x=>x.id));return medDb.filter(x=>!x.removido).concat((window.PX_VICHY?window.PX_VICHY():[]).filter(x=>!ids.has(x.id))).sort((a,b)=>String(a.nome).localeCompare(String(b.nome),'pt'))}
 function medPicker(B){const c=medCatalogo(),gs=[...new Set(c.map(x=>x.g||'Meus Medicamentos'))];
-  return `<div class="injCat"><div class="injH"><span>${c.length?'Toque para incluir':'Nenhum medicamento salvo ainda: use + Medicamento abaixo'}</span><button type="button" class="sm" data-blimpar>Limpar Tudo</button></div>${gs.map(g=>`<div class="injG"><span class="lbl">${esc(g)}</span><div class="injBtns">${c.filter(x=>(x.g||'Meus Medicamentos')===g).map(x=>`<button type="button" class="chip" style="white-space:normal;text-align:left;max-width:100%" data-med="${esc(x.id)}" aria-pressed="${!!(B&&B.itens.some(i=>i.medId===x.id))}">${esc(x.nome)}${(x.doses||[]).length?' <small>'+esc(x.doses.join(' · '))+'</small>':''}</button>`).join('')}</div></div>`).join('')}</div>`}
+  return `<div class="injCat"><div class="injH"><span>${c.length?'Toque para incluir':'Nenhum medicamento salvo ainda: use + Medicamento abaixo'}</span><button type="button" class="sm" data-blimpar>Limpar Tudo</button></div>${c.length>6?`<input type="search" data-medbusca placeholder="Buscar pelo nome" value="${esc(window.pxMedTermo||'')}" style="margin:0 0 8px">`:''}${gs.map(g=>`<div class="injG"${window.pxMedOk&&!c.some(x=>(x.g||'Meus Medicamentos')===g&&pxMedOk(x.nome))?' hidden':''}><span class="lbl">${esc(g)}</span><div class="injBtns">${c.filter(x=>(x.g||'Meus Medicamentos')===g).map(x=>`<button type="button" class="chip" style="white-space:normal;text-align:left;max-width:100%" data-med="${esc(x.id)}" data-nome="${esc(x.nome)}"${window.pxMedOk&&!pxMedOk(x.nome)?' hidden':''} aria-pressed="${!!(B&&B.itens.some(i=>i.medId===x.id))}">${esc(x.nome)}${(x.doses||[]).length?' <small>'+esc(x.doses.join(' · '))+'</small>':''}</button>`).join('')}</div></div>`).join('')}</div>`}
 function medChips(it,n){if(!it.med)return'';const row=(l,campo,ops)=>ops&&ops.length?`<div class="injRow"><span class="lbl">${l}</span>${ops.map(o=>`<button type="button" class="chip sm" data-mch="${n}" data-mcampo="${campo}" data-mval="${esc(o)}" aria-pressed="${it[campo]===o}">${esc(o)}</button>`).join('')}</div>`:'';
   const e=medCatalogo().find(x=>x.id===it.medId);
   return `<div class="injPos">${row('Concentração','dose',e&&e.doses)}${row('Quantidade','qtd',MED_QTD)}${row('Via','via',e&&e.vias&&e.vias.length>1?e.vias:null)}${row('Orientação','pos',e&&e.poss)}${e&&e.conferir&&!it.pos?`<div class="note" style="margin:4px 0">${esc(e.conferir)}</div>`:''}<div class="row"><button type="button" class="sm" data-msv="${n}">Salvar nos Medicamentos</button></div></div>`}
@@ -2447,7 +2447,7 @@ try{new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData'){co
 tcAll(document.body);
 
 </script>
-<script src="esp.js"></script>
+<script src="esp.js"></script><script src="vichy.js"></script>
 </body>
 </html>
 
