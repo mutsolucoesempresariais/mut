@@ -62,10 +62,11 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .chip{background:var(--gold);color:#fff;border-radius:999px;padding:4px 6px 4px 12px;font-size:14px;font-weight:600;display:flex;gap:4px;align-items:center}
 .chip button{min-height:28px;padding:0 8px;border:0;background:transparent;color:inherit}
 dialog{border:0;border-radius:16px;padding:0;width:min(560px,94vw);background:var(--card);color:var(--ink)}
+#dlgP{max-height:90vh;overflow:auto}#dlgP .dlgPe{position:sticky;bottom:0;background:var(--card);padding:10px 0 2px}
 dialog::backdrop{background:rgba(40,28,18,.55)}
 dialog form{padding:20px}
-.memed{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--brown);color:#fff;border-radius:16px;padding:14px 16px}
-.memed a{color:#fff;font-weight:700}
+.pxCtrl{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--brown);color:#fff;border-radius:16px;padding:14px 16px}
+.pxCtrl a{color:#fff;font-weight:700}
 #msg{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--brown);color:#fff;padding:10px 16px;border-radius:8px;font-size:14px;display:none;z-index:9}
 [hidden]{display:none!important}
 /* planos */
@@ -140,8 +141,8 @@ ol.steps li{margin-bottom:6px}
 .evoNova textarea{width:100%;min-height:180px;font:inherit;line-height:1.5;resize:vertical}
 .evoTexto{white-space:pre-wrap;margin-top:4px;line-height:1.5}
 .evoList li{align-items:flex-start}
-.memed b{font-size:1.05em}
-.memed .memedBtn{background:#fff;color:var(--brown);border-radius:999px;padding:6px 14px;text-decoration:none}
+.pxCtrl b{font-size:1.05em}
+.pxCtrl .pxCtrlBtn{background:#fff;color:var(--brown);border-radius:999px;padding:6px 14px;text-decoration:none}
 .resTabs{margin:6px 0}
 .resForm{margin:8px 0}
 .resRow{display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr auto;gap:6px;margin-bottom:6px}
@@ -370,7 +371,6 @@ h3.agdia{margin:0 0 6px;font-size:16px}
 
 <div id="v-receitas" data-nosave>
 <nav class="kits" id="rxSeg" aria-label="Tipo de receita" style="justify-content:center;margin:0 0 14px"><button data-rx="manip" aria-pressed="true">Manipulados</button><button data-rx="injetaveis" aria-pressed="false">Injetáveis</button><button data-rx="implantes" aria-pressed="false">Implantes</button><button data-rx="medicamentos" aria-pressed="false">Medicamentos</button><button data-rx="branco" aria-pressed="false">Receita em Branco</button><button data-rx="controle" aria-pressed="false">Controle especial</button></nav>
-<div class="memed" style="margin:0 0 14px"><b>Receitas</b><span style="display:flex;gap:8px;flex-wrap:wrap"><a class="memedBtn" href="https://sncr.anvisa.gov.br/" target="_blank" rel="noopener" title="Receita de controle especial no sistema oficial da Anvisa, com a conta gov.br">Receita de Controlado (SNCR)</a></span></div>
 <div id="rxManip" class="grid">
 <section>
   <div class="box">
@@ -456,8 +456,11 @@ h3.agdia{margin:0 0 6px;font-size:16px}
   <div id="recView"></div>
 </div>
 <div id="v-orc" class="pwrap" hidden>
-  <h2>Orçamentos</h2>
-  <p class="note" style="margin:0 0 10px">O orçamento de cada paciente com plano. Para um paciente novo, crie o plano em Planos.</p>
+  <div class="row" style="justify-content:space-between;align-items:center;gap:8px"><h2 style="margin:0">Orçamentos</h2><button class="pri sm" type="button" id="orcNovoBtn">+ Novo Orçamento</button></div>
+  <div id="orcNovoBox"></div>
+  <div id="orcListaNova"></div>
+  <h3 style="margin:18px 0 4px">Orçamentos dos pacientes com plano</h3>
+  <p class="note" style="margin:0 0 10px">Os orçamentos por itens lançados dentro de cada plano continuam aqui.</p>
   <div id="orcView"></div>
 </div>
 <div id="v-cfg" class="pwrap" hidden>
@@ -575,12 +578,16 @@ h3.agdia{margin:0 0 6px;font-size:16px}
   <div class="row" style="margin-top:16px;justify-content:flex-end"><button type="button" id="cancelar">Cancelar</button><button class="pri" type="submit">Salvar</button></div>
 </form></dialog>
 
-<dialog id="dlgP"><form method="dialog" id="frmP">
+<dialog id="dlgP"><form method="dialog" id="frmP" novalidate>
   <h2 id="dlgPT">Novo paciente</h2>
   <label for="pNome">Nome do paciente</label><input id="pNome" required>
   <label for="pPlano">Plano (ex.: Protocolo injetável semanal · 4 aplicações)</label><input id="pPlano">
   <label for="pObs">Observação (pausa, combinado, etc.)</label><input id="pObs">
-  <div class="row" style="margin-top:16px;justify-content:flex-end"><button type="button" data-close="dlgP">Cancelar</button><button class="pri" type="submit">Salvar</button></div>
+  <p class="note" style="margin:12px 0 0">Orçamento (opcional): se preencher o valor, ele fica salvo junto no plano e aparece também na aba Orçamentos.</p>
+  <div class="two"><div><label for="pValor">Valor total (R$)</label><input id="pValor" inputmode="decimal" placeholder="Ex.: 6.000,00"></div>
+  <div><label for="pParc">Parcelas</label><input id="pParc" type="number" min="1" step="1" inputmode="numeric" placeholder="1"></div>
+  <div><label for="pPag">Forma de pagamento</label><select id="pPag"><option value="">Escolha…</option><option>Pix</option><option>Cartão de Crédito</option><option>Cartão de Débito</option><option>Dinheiro</option><option>Transferência</option></select></div></div>
+  <div class="row dlgPe" style="margin-top:16px;justify-content:flex-end"><button type="button" data-close="dlgP">Cancelar</button><button class="pri" type="submit" id="pSalvar">Salvar</button></div>
 </form></dialog>
 
 <dialog id="dlgS"><form method="dialog" id="frmS">
@@ -1027,7 +1034,7 @@ function criarBuilder(root,tipos,comSelect){
     q('.bCart').innerHTML=B.tipo==='implantes'?cartForm(B):'';
     if(!B.dirty)q('.bTxt').value=T.texto?T.texto(B.vals,pacNome(),pacAtual()):'';
     q('.bActs').innerHTML=`<button class="pri" data-bass>Assinar online</button><button data-bpdf>Baixar PDF</button>${T.vias?'<button data-mcopy>Copiar texto</button>':''}<button data-blimpar>Limpar</button>`;
-    const w=q('.bWarn');w.hidden=!T.sncr;if(T.sncr)w.textContent='Sai em duas vias (farmácia e paciente), pronta para assinar online. Atenção: pela Anvisa, desde 30/10/2026 a receita branca eletrônica (controle especial e retenção, como GLP-1) deve vir de sistema integrado ao SNCR, e o Mut PrescrIA ainda não é integrado. Confira com a farmácia antes de usar. Notificação A (amarela) e B (azul) não entram.';
+    const w=q('.bWarn');w.hidden=!T.sncr;if(T.sncr)w.textContent='Sai em duas vias (farmácia e paciente), pronta para assinar online.';
     preview()};
   const preview=()=>{q('.bFolha').innerHTML=((p=>window.pxPag10?window.pxPag10(p):p)(modeloB(B))).map(folhaHTML).join('');if(B.tipo==='implantes')cartView(B)};
   B.preview=preview;
@@ -1127,9 +1134,9 @@ const MED_VIAS=['Oral','Transdérmica','Vaginal','Sublingual','Tópica','Intramu
 let medDb=[];
 const medUso=v=>({'Oral':'Uso oral','Transdérmica':'Uso transdérmico','Vaginal':'Uso vaginal','Sublingual':'Uso sublingual','Tópica':'Uso tópico','Intramuscular (IM)':'Uso intramuscular','Subcutânea (SC)':'Uso subcutâneo'})[v]||('Uso '+viaTxt(v));
 const medNome=it=>[it.nome||it.med||'',it.dose||'',it.forma||''].filter(Boolean).join(' ');
-function medCatalogo(){const ids=new Set(medDb.map(x=>x.id));return medDb.filter(x=>!x.removido).concat((window.PX_VICHY?window.PX_VICHY():[]).filter(x=>!ids.has(x.id))).sort((a,b)=>String(a.nome).localeCompare(String(b.nome),'pt'))}
+function medCatalogo(){return medDb.filter(x=>!x.removido).sort((a,b)=>String(a.nome).localeCompare(String(b.nome),'pt'))}
 function medPicker(B){const c=medCatalogo(),gs=[...new Set(c.map(x=>x.g||'Meus Medicamentos'))];
-  return `<div class="injCat"><div class="injH"><span>${c.length?'Toque para incluir':'Nenhum medicamento salvo ainda: use + Medicamento abaixo'}</span><button type="button" class="sm" data-blimpar>Limpar Tudo</button></div>${c.length>6?`<input type="search" data-medbusca placeholder="Buscar pelo nome" value="${esc(window.pxMedTermo||'')}" style="margin:0 0 8px">`:''}${gs.map(g=>`<div class="injG"${window.pxMedOk&&!c.some(x=>(x.g||'Meus Medicamentos')===g&&pxMedOk(x.nome))?' hidden':''}><span class="lbl">${esc(g)}</span><div class="injBtns">${c.filter(x=>(x.g||'Meus Medicamentos')===g).map(x=>`<button type="button" class="chip" style="white-space:normal;text-align:left;max-width:100%" data-med="${esc(x.id)}" data-nome="${esc(x.nome)}"${window.pxMedOk&&!pxMedOk(x.nome)?' hidden':''} aria-pressed="${!!(B&&B.itens.some(i=>i.medId===x.id))}">${esc(x.nome)}${(x.doses||[]).length?' <small>'+esc(x.doses.join(' · '))+'</small>':''}</button>`).join('')}</div></div>`).join('')}</div>`}
+  return `<div class="injCat"><div class="injH"><span>${c.length?'Toque para incluir':'Nenhum medicamento salvo ainda: use + Medicamento abaixo'}</span><button type="button" class="sm" data-blimpar>Limpar Tudo</button></div>${gs.map(g=>`<div class="injG"><span class="lbl">${esc(g)}</span><div class="injBtns">${c.filter(x=>(x.g||'Meus Medicamentos')===g).map(x=>`<button type="button" class="chip" style="white-space:normal;text-align:left;max-width:100%" data-med="${esc(x.id)}" aria-pressed="${!!(B&&B.itens.some(i=>i.medId===x.id))}">${esc(x.nome)}${(x.doses||[]).length?' <small>'+esc(x.doses.join(' · '))+'</small>':''}</button>`).join('')}</div></div>`).join('')}</div>`}
 function medChips(it,n){if(!it.med)return'';const row=(l,campo,ops)=>ops&&ops.length?`<div class="injRow"><span class="lbl">${l}</span>${ops.map(o=>`<button type="button" class="chip sm" data-mch="${n}" data-mcampo="${campo}" data-mval="${esc(o)}" aria-pressed="${it[campo]===o}">${esc(o)}</button>`).join('')}</div>`:'';
   const e=medCatalogo().find(x=>x.id===it.medId);
   return `<div class="injPos">${row('Concentração','dose',e&&e.doses)}${row('Quantidade','qtd',MED_QTD)}${row('Via','via',e&&e.vias&&e.vias.length>1?e.vias:null)}${row('Orientação','pos',e&&e.poss)}${e&&e.conferir&&!it.pos?`<div class="note" style="margin:4px 0">${esc(e.conferir)}</div>`:''}<div class="row"><button type="button" class="sm" data-msv="${n}">Salvar nos Medicamentos</button></div></div>`}
@@ -1669,7 +1676,7 @@ function orcHTML(p){
     <p class="note">Para cortesia, escreva 0 no valor e marque “cortesia”.</p></div>`;
   }
   if(!it.length)return `<p class="empty">Orçamento ainda não lançado.</p><button class="sm" data-edorc="${esc(p.id)}">Lançar orçamento</button>`;
-  return `<table class="orc"><thead><tr><th>Item</th><th class="n">Qtd</th><th class="n">Valor</th></tr></thead><tbody>${it.map(i=>`<tr><td>${esc(i.nome)}</td><td class="n">${esc(i.qtd)}</td><td class="n">${i.cortesia?'Cortesia':brl(i.valor)}</td></tr>`).join('')}</tbody><tfoot><tr><td colspan="2">Total</td><td class="n">${brl(orcTotal(p))}</td></tr></tfoot></table>${p.orcamento?.pagamento?`<p class="note">${esc(p.orcamento.pagamento)}</p>`:''}<div class="row" style="margin-top:8px"><button class="sm" data-edorc="${esc(p.id)}">Editar orçamento</button></div>`;
+  return `<table class="orc"><thead><tr><th>Item</th><th class="n">Qtd</th><th class="n">Valor</th></tr></thead><tbody>${it.map(i=>`<tr><td>${esc(i.nome)}</td><td class="n">${esc(i.qtd)}</td><td class="n">${i.cortesia?'Cortesia':brl(i.valor)}</td></tr>`).join('')}</tbody><tfoot><tr><td colspan="2">Total</td><td class="n">${brl(orcTotal(p))}</td></tr></tfoot></table>${p.orcamento?.pagamento?`<p class="note">${esc(p.orcamento.pagamento)}</p>`:''}<div class="row" style="margin-top:8px"><button class="sm" data-edorc="${esc(p.id)}">Editar orçamento</button>${(()=>{const f=Math.round(Math.max(orcTotal(p)-pagoPac(p.nome),0)*100)/100;return f>0?`<button class="sm pri" data-flanc="${esc(p.nome)}" data-fval="${f}">Lançar no Financeiro</button>`:''})()}</div>`;
 }
 function orcRow(i){return `<div class="orc-grid" data-orow><input aria-label="Item" value="${esc(i.nome)}" data-f="nome"><input aria-label="Quantidade" inputmode="numeric" value="${esc(i.qtd??'')}" data-f="qtd"><input aria-label="Valor" inputmode="decimal" value="${esc(i.cortesia?'0':(i.valor??''))}" data-f="valor"><span class="row" style="gap:4px;flex-wrap:nowrap"><label style="margin:0;display:flex;gap:4px;align-items:center;font-size:12px"><input type="checkbox" data-f="cortesia" ${i.cortesia?'checked':''} style="width:auto">cortesia</label><button class="sm" data-orm aria-label="Tirar item">×</button></span></div>`}
 function plano(p){
@@ -1691,7 +1698,7 @@ function proximas(){
 }
 function drawOrc(){if(!$('#orcView'))return;const com=planos.filter(p=>(p.orcamento?.itens||[]).length);
   $('#orcView').innerHTML=(planos.length?`<section class="card"><h2>Resumo</h2><table class="orc"><thead><tr><th>Paciente</th><th class="n">Total</th></tr></thead><tbody>${planos.map(p=>`<tr><td>${esc(p.nome)}</td><td class="n">${(p.orcamento?.itens||[]).length?brl(orcTotal(p)):'a lançar'}</td></tr>`).join('')}</tbody><tfoot><tr><td>Total</td><td class="n">${brl(com.reduce((t,p)=>t+orcTotal(p),0))}</td></tr></tfoot></table></section>`+planos.map(p=>`<section class="card"><h2>${esc(p.nome)}</h2><p class="plan">${esc(p.plano||'')}</p>${orcHTML(p)}</section>`).join(''):`<section class="card"><p class="empty">${plLoaded?'Nenhum plano ainda. Crie o paciente em Planos.':'Carregando…'}</p></section>`)}
-function drawPlanos(){drawOrc();if(typeof drawEvo==='function')drawEvo();drawEquipe();if(typeof drawFin==='function')drawFin();
+function drawPlanos(){drawOrc();try{orcPropostaBotoesPlanos()}catch(e){}if(typeof drawEvo==='function')drawEvo();drawEquipe();if(typeof drawFin==='function')drawFin();
   const tabs=[['proximas','Próximas']].concat(planos.map(p=>[p.id,p.nome.split(' ')[0]]));
   if(!tabs.some(t=>t[0]===ptab))ptab='proximas';
   $('#ptabs').innerHTML=tabs.map(([id,n])=>`<button data-ptab="${esc(id)}" aria-pressed="${ptab===id}">${esc(n)}</button>`).join('');
@@ -1700,7 +1707,10 @@ function drawPlanos(){drawOrc();if(typeof drawEvo==='function')drawEvo();drawEqu
 async function salvarPac(p,ok){
   if(!db){toast('Sem conexão para salvar agora');return false}
   const {id,...data}=p;data.atualizado=Date.now();
-  try{await db.doc('planos/'+id).set(data);if(ok)toast(ok);return true}catch{toast('Não consegui salvar. Tente de novo.');return false}
+  try{await db.doc('planos/'+id).set(data);
+    const i=planos.findIndex(x=>x.id===id),novo={id,...JSON.parse(JSON.stringify(data))};if(i>=0)planos[i]={...planos[i],...novo};else planos.push(novo);
+    try{drawPlanos()}catch(x){}
+    if(ok)toast(ok);return true}catch(err){toast('Não consegui salvar. Verifique a internet e tente de novo.');return false}
 }
 const copia=p=>JSON.parse(JSON.stringify(p));
 
@@ -1733,13 +1743,28 @@ document.addEventListener('click',async e=>{
   if(t.dataset.eds){abrirSes(t.dataset.pid,t.dataset.eds);return}
 });
 
-function abrirPac(p){editPac=p?p.id:null;$('#dlgPT').textContent=p?'Editar paciente':'Novo paciente';$('#pNome').value=p?.nome||'';$('#pPlano').value=p?.plano||'';$('#pObs').value=p?.obs||'';$('#dlgP').showModal()}
+function abrirPac(p){editPac=p?p.id:null;$('#dlgPT').textContent=p?'Editar paciente':'Novo paciente';$('#pNome').value=p?.nome||'';$('#pPlano').value=p?.plano||'';$('#pObs').value=p?.obs||'';
+  const oc=p&&p.orcamento||{};$('#pValor').value=oc.valorTotal||'';$('#pParc').value=oc.parcelas||'';$('#pPag').value=oc.formaPagamento||'';
+  if(!$('#pValor').value&&p){const esp=orcNovos.find(o=>o.id==='plano_'+p.id);if(esp){$('#pValor').value=esp.valor||'';$('#pParc').value=esp.parcelas||'';$('#pPag').value=esp.pagamento||''}}
+  $('#dlgP').showModal();setTimeout(()=>{try{$('#pNome').focus()}catch(x){}},50)}
+async function planoEspelhaOrc(p){/* espelha o orçamento do plano na coleção orcamentos (id fixo plano_<id do plano>) */
+  const oc=p.orcamento||{};if(!db||!(ctrNum(oc.valorTotal)>0))return;
+  const id='plano_'+p.id,ant=orcNovos.find(o=>o.id===id)||{};
+  const doc={...JSON.parse(JSON.stringify(ant)),paciente:p.nome,planoId:p.id,plano:p.plano||'Plano',valor:oc.valorTotal,parcelas:String(Math.max(1,Math.round(Number(oc.parcelas)||1))),pagamento:oc.formaPagamento||'',inicio:ant.inicio||hoje(),obs:ant.obs||p.obs||'',status:ant.status||'Aberto',origem:'planos',criado:ant.criado||Date.now(),atualizado:Date.now()};delete doc.id;
+  try{await db.doc('orcamentos/'+id).set(doc);const i=orcNovos.findIndex(o=>o.id===id);if(i>=0)orcNovos[i]={id,...doc};else orcNovos.unshift({id,...doc});if(typeof drawOrcNovos==='function')drawOrcNovos()}catch(e){toast('Plano salvo, mas não consegui espelhar em Orçamentos')}}
 $('#novoPac').addEventListener('click',()=>abrirPac(null));
+let frmPSalvando=false;
 $('#frmP').addEventListener('submit',async e=>{
-  e.preventDefault();const nome=$('#pNome').value.trim();if(!nome)return;
-  const base=editPac?copia(P(editPac)):{id:'p'+Date.now().toString(36),sessoes:[],feitas:{},orcamento:{itens:[]}};
+  e.preventDefault();if(frmPSalvando)return;const nome=$('#pNome').value.trim();if(!nome){toast('Escreva o nome do paciente');try{$('#pNome').focus()}catch(x){}return}
+  const base=editPac&&P(editPac)?copia(P(editPac)):{id:editPac||'p'+Date.now().toString(36),sessoes:[],feitas:{},orcamento:{itens:[]}};
   base.nome=nome;base.plano=$('#pPlano').value.trim();base.obs=$('#pObs').value.trim();
-  if(await salvarPac(base,'Paciente salvo')){$('#dlgP').close();ptab=base.id}
+  const valor=$('#pValor').value.trim(),parc=$('#pParc').value.trim(),pag=$('#pPag').value;
+  if(valor&&!(ctrNum(valor)>0)){toast('Confira o valor total');return}
+  if(valor||parc||pag){base.orcamento={...(base.orcamento||{itens:[]}),...(valor?{valorTotal:valor}:{}),...(parc?{parcelas:String(Math.max(1,Math.round(Number(parc)||1)))}:{}),...(pag?{formaPagamento:pag}:{})}}
+  frmPSalvando=true;const bt=$('#pSalvar');if(bt)bt.disabled=true;
+  try{if(await salvarPac(base,'Paciente salvo')){$('#dlgP').close();ptab=base.id;try{drawPlanos()}catch(x){}if(valor)await planoEspelhaOrc(base)}}
+  catch(err){toast('Não consegui salvar. Tente de novo.')}
+  finally{frmPSalvando=false;if(bt)bt.disabled=false}
 });
 function abrirSes(pid,sid){
   const p=P(pid),s=sid?(p.sessoes||[]).find(x=>x.id===sid):null;editSes={pid,sid};
@@ -1813,7 +1838,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
   if(t.dataset.fnf){abrirNF(t.dataset.fnf);return}
   if(t.dataset.fpago){const l=JSON.parse(JSON.stringify(lanc.find(x=>x.id===t.dataset.fpago)));l.status='pago';l.data=hoje();await salvarLanc(l,'Marcado como recebido');return}
   if(t.dataset.fdel){const l=lanc.find(x=>x.id===t.dataset.fdel);if(!l)return;if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Confirmar';setTimeout(()=>{if(t.isConnected){t.dataset.sure='';t.textContent='Tirar'}},4000);return}try{await db.doc('financeiro/'+l.id).delete();toast('Pagamento tirado')}catch{toast('Não consegui tirar. Tente de novo.')}return}
-  if(t.dataset.flanc){fSeg='rec';drawFin();$('#fPac').value=t.dataset.flanc;$('#fValor').value=String(t.dataset.fval).replace('.',',');$('#fDesc').focus();return}
+  if(t.dataset.flanc){fSeg='rec';irPara('fin');drawFin();$('#fPac').value=t.dataset.flanc;$('#fValor').value=String(t.dataset.fval).replace('.',',');$('#fDesc').focus();return}
 });
 drawFin();
 
@@ -2123,6 +2148,179 @@ function impUi(){if(!$('#pcNovo')||$('#pcImp'))return;
  $('#impFecha').addEventListener('click',()=>$('#dlgImp').close());$('#impOk').addEventListener('click',impGravar);
  document.querySelector('.pcFil').addEventListener('click',e=>{const b=e.target.closest('[data-pcf]');if(!b)return;pcFiltro=b.dataset.pcf;document.querySelectorAll('.pcFil button').forEach(x=>x.setAttribute('aria-pressed',x===b));drawPacLista()})}
 
+/* ---------- orçamentos novos (coleção orcamentos) + lançamento no Financeiro (GB-113, 21/12) ---------- */
+let orcNovos=[],orcNovoEdit=null,orcNovoDel=null,orcNovoUiFeito=false;
+const ORCN_PAG=['Pix','Cartão de Crédito','Cartão de Débito','Dinheiro','Transferência'];
+const ORCN_ST=['Aberto','Fechado','Cancelado'];
+const orcNovoEmCurso=new Set();
+function orcNovoOuvir(){if(!db)return;try{db.collection('orcamentos').onSnapshot(s=>{orcNovos=s.docs.map(d=>({id:d.id,...JSON.parse(JSON.stringify(d.data()))})).sort((a,b)=>(b.criado||0)-(a.criado||0));drawOrcNovos()},()=>{})}catch(e){}}
+function orcNItemRow(i){return `<div class="orc-grid" data-orni><input aria-label="Item" value="${esc(i.nome||'')}" data-f="nome" placeholder="Ex.: Consulta, Aplicação"><input aria-label="Quantidade ou aplicações" inputmode="numeric" value="${esc(i.qtd??1)}" data-f="qtd"><input aria-label="Valor" inputmode="decimal" value="${esc(i.cortesia?'0':(i.valor??''))}" data-f="valor"><span class="row" style="gap:4px;flex-wrap:nowrap"><label style="margin:0;display:flex;gap:4px;align-items:center;font-size:12px"><input type="checkbox" data-f="cortesia" ${i.cortesia?'checked':''} style="width:auto">cortesia</label><button type="button" class="sm" data-orcnrm aria-label="Tirar item">×</button></span></div>`}
+function orcNLerItens(){return [...document.querySelectorAll('#orcNItens [data-orni]')].map(r=>{const g=f=>r.querySelector(`[data-f="${f}"]`);return {nome:g('nome').value.trim(),qtd:Number(g('qtd').value)||1,valor:Math.round(ctrNum(g('valor').value)*100)/100,cortesia:g('cortesia').checked}}).filter(i=>i.nome)}
+function orcNSoma(){const itens=orcNLerItens(),soma=Math.round(itens.reduce((t,i)=>t+(i.cortesia?0:Number(i.valor)||0),0)*100)/100;const v=$('#orcNValor'),sp=$('#orcNSoma');
+  if(!v)return;if(itens.length&&soma>0){v.value=soma.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});v.readOnly=true;if(sp)sp.textContent='Soma dos itens: '+ctrBRL(soma)}else{v.readOnly=false;if(sp)sp.textContent=''}}
+document.addEventListener('input',e=>{if(e.target.closest&&e.target.closest('#orcNItens'))orcNSoma()});
+document.addEventListener('change',e=>{if(e.target.closest&&e.target.closest('#orcNItens'))orcNSoma()});
+/* Proposta em PDF (A4, paleta bege/marrom/dourado) — dados do médico sempre da conta logada (marca / consultório) */
+function orcPropostaDeNovo(o){const pl=o.planoId?planos.find(p=>p.id===o.planoId):planos.find(p=>norm(p.nome)===norm(o.paciente||''));
+  let itens=(o.itens||[]).filter(i=>i.nome);if(!itens.length&&pl&&(pl.orcamento?.itens||[]).length)itens=pl.orcamento.itens;
+  if(!itens.length)itens=[{nome:o.plano||'Plano de acompanhamento',qtd:1,valor:ctrNum(o.valor)}];
+  return {paciente:o.paciente||'',plano:o.plano||'',data:o.inicio||hoje(),itens,total:ctrNum(o.valor)||itens.reduce((t,i)=>t+(i.cortesia?0:Number(i.valor)||0),0),parcelas:Math.max(1,Math.round(Number(o.parcelas)||1)),pagamento:o.pagamento||'',descricao:o.descricao||'',obs:o.obs||'',sessoes:pl?(pl.sessoes||[]).slice().sort(sortSes):[],planoTxt:pl?(pl.plano||''):''}}
+function orcPropostaDePlano(p){const esp=orcNovos.find(o=>o.id==='plano_'+p.id)||{};const itens=(p.orcamento?.itens||[]).filter(i=>i.nome);const tot=itens.length?orcTotal(p):ctrNum(esp.valor||p.orcamento?.valorTotal);
+  return {paciente:p.nome||'',plano:p.plano||esp.plano||'',data:esp.inicio||hoje(),itens:itens.length?itens:[{nome:p.plano||'Plano de acompanhamento',qtd:1,valor:tot}],total:tot,parcelas:Math.max(1,Math.round(Number(esp.parcelas||p.orcamento?.parcelas)||1)),pagamento:esp.pagamento||p.orcamento?.formaPagamento||'',descricao:esp.descricao||'',obs:[p.orcamento?.pagamento,esp.obs&&esp.obs!==p.obs?esp.obs:'',p.obs].filter(Boolean).join('\n'),sessoes:(p.sessoes||[]).slice().sort(sortSes),planoTxt:p.plano||''}}
+/* cores do tema escolhido pelo médico (variáveis CSS da conta) para o PDF da proposta */
+function orcResolveLD(v){v=String(v||'').trim();let i=v.indexOf('light-dark(');if(i<0)return v;
+  let d=0,j=i+11,start=j,parts=[];for(;j<v.length;j++){const ch=v[j];if(ch==='(')d++;else if(ch===')'){if(d===0){parts.push(v.slice(start,j));break}d--}else if(ch===','&&d===0){parts.push(v.slice(start,j));start=j+1}}
+  let dark=false;try{dark=matchMedia('(prefers-color-scheme: dark)').matches}catch(e){}
+  const pick=(dark&&parts[1]?parts[1]:parts[0]||'').trim();return orcResolveLD(v.slice(0,i)+pick+v.slice(j+1))}
+function orcCorRgb(v,fb){v=orcResolveLD(v);if(!v)return fb;try{const c=document.createElement('canvas');c.width=c.height=1;const x=c.getContext('2d');x.fillStyle='#010203';x.fillStyle=v;const f=x.fillStyle;x.fillRect(0,0,1,1);const d=x.getImageData(0,0,1,1).data;if(f==='#010203'&&v.toLowerCase()!=='#010203')return fb;return [d[0],d[1],d[2]]}catch(e){return fb}}
+function orcMistura(a,b,t){return a.map((v,i)=>Math.round(v+(b[i]-v)*t))}
+function orcCoresTema(){const cs=getComputedStyle(document.documentElement);const g=n=>cs.getPropertyValue(n);
+  const brown=orcCorRgb(g('--brown'),[99,74,56]),gold=orcCorRgb(g('--gold'),[168,130,58]),ink=orcCorRgb(g('--ink'),[74,51,34]),mut=orcCorRgb(g('--mut'),[122,100,80]);
+  let bg=orcCorRgb(g('--bg'),[246,241,234]),card=orcCorRgb(g('--card'),[255,253,248]);
+  const lum=c=>0.2126*c[0]+0.7152*c[1]+0.0722*c[2];
+  if(lum(bg)<128)bg=[253,250,245];if(lum(card)<128)card=[255,253,248];
+  const claro=lum(brown)>150;
+  return {brown,gold,ink:lum(ink)<170?ink:[74,51,34],mut:lum(mut)<190?mut:[122,100,80],bg:orcMistura(bg,card,0.5),bege:orcMistura(card,gold,0.12),total:orcMistura(card,gold,0.28),cabTxt:claro?ink:[255,252,246]}}
+function orcPropostaPdf(d){
+  const doc=new jspdf.jsPDF({unit:'mm',format:'a4'}),W=210,H=297,m=18;const COR=orcCoresTema(),MARROM=COR.brown,OURO=COR.gold,BEGE=COR.bege,TINTA=COR.ink,SUAVE=COR.mut,FUNDO=COR.bg,TOTAL=COR.total,CABTXT=COR.cabTxt;
+  const fundo=()=>{doc.setFillColor(...FUNDO);doc.rect(0,0,W,H,'F')};fundo();
+  let y=16;
+  let lg=LOGO(),lw=marca.lw,lh=marca.lh;
+  if(lg&&lw&&lh){let h=20,w=h*lw/lh;if(w>64){w=64;h=w*lh/lw}try{doc.addImage(lg,lg.startsWith('data:image/jpeg')?'JPEG':'PNG',W/2-w/2,y,w,h)}catch(e){}y+=h+8}else y+=4;
+  const temPlano=!!(d.sessoes&&d.sessoes.length)||/plano|acompanhamento|protocolo/i.test(d.plano||'');
+  doc.setFont('times','normal');doc.setTextColor(...MARROM);doc.setFontSize(22);doc.text(temPlano?'Plano de acompanhamento':'Proposta de orçamento',W/2,y,{align:'center'});y+=7;
+  const sub=d.plano||d.planoTxt||'';if(sub){doc.setFont('helvetica','normal');doc.setFontSize(10.5);doc.setTextColor(...OURO);doc.text(String(sub),W/2,y,{align:'center'});y+=5}
+  doc.setDrawColor(...OURO);doc.setLineWidth(0.3);doc.line(W/2-22,y,W/2+22,y);y+=8;
+  doc.setFont('helvetica','normal');doc.setFontSize(10.5);doc.setTextColor(...TINTA);
+  doc.text('Paciente: '+(d.paciente||'______________________'),m,y);doc.text('Data: '+fmtData(d.data||hoje()),W-m,y,{align:'right'});y+=9;
+  const quebra=h=>{if(y+h>H-42){doc.addPage();fundo();y=20}};
+  const titulo=t=>{quebra(14);doc.setFont('times','normal');doc.setFontSize(14);doc.setTextColor(...MARROM);doc.text(t,m,y);y+=2.5;doc.setDrawColor(...OURO);doc.setLineWidth(0.2);doc.line(m,y,m+18,y);y+=6;doc.setFont('helvetica','normal')};
+  const paragrafo=txt=>{doc.setFontSize(10);doc.setTextColor(...TINTA);String(txt||'').split(/\n+/).map(x=>x.trim()).filter(Boolean).forEach(par=>{doc.splitTextToSize(par,W-2*m).forEach(l=>{quebra(6);doc.text(l,m,y);y+=5})});y+=3};
+  const tabela=(cols,linhas,rodape)=>{const larg=cols.map(c=>c.w),xs=[m];larg.forEach((w,i)=>xs.push(xs[i]+w));const tw=W-2*m;
+    const cab=()=>{doc.setFillColor(...MARROM);doc.rect(m,y,tw,8,'F');doc.setFont('helvetica','bold');doc.setFontSize(9.5);doc.setTextColor(...CABTXT);cols.forEach((c,i)=>doc.text(c.t,c.a==='right'?xs[i+1]-3:xs[i]+3,y+5.4,{align:c.a==='right'?'right':'left'}));y+=8;doc.setFont('helvetica','normal');doc.setTextColor(...TINTA)};
+    quebra(20);cab();
+    linhas.forEach((l,k)=>{const cels=l.map((v,i)=>doc.splitTextToSize(String(v??''),larg[i]-6));const h=Math.max(7,Math.max(...cels.map(c=>c.length))*4.6+2.6);
+      if(y+h>H-42){doc.addPage();fundo();y=20;cab()}
+      if(k%2===1){doc.setFillColor(...BEGE);doc.rect(m,y,tw,h,'F')}
+      doc.setFontSize(9.5);cels.forEach((c,i)=>doc.text(c,cols[i].a==='right'?xs[i+1]-3:xs[i]+3,y+4.8,{align:cols[i].a==='right'?'right':'left'}));y+=h});
+    if(rodape){quebra(10);doc.setFillColor(...TOTAL);doc.rect(m,y,tw,9,'F');doc.setDrawColor(...OURO);doc.setLineWidth(0.3);doc.line(m,y,W-m,y);doc.setFont('helvetica','bold');doc.setFontSize(10.5);doc.setTextColor(...MARROM);doc.text(rodape[0],m+3,y+6);doc.text(rodape[1],W-m-3,y+6,{align:'right'});doc.setFont('helvetica','normal');y+=9}
+    y+=7};
+  const desc=[d.descricao,(!d.descricao&&d.planoTxt&&d.planoTxt!==d.plano)?d.planoTxt:''].filter(Boolean).join('\n');
+  const itensDesc=(d.itens||[]).map(i=>'• '+i.nome+(Number(i.qtd)>1?' ('+i.qtd+' aplicações)':'')+(i.cortesia?' — cortesia':'')).join('\n');
+  titulo('Acompanhamento');paragrafo([desc,itensDesc].filter(Boolean).join('\n')||d.plano||'Acompanhamento personalizado.');
+  if(d.sessoes&&d.sessoes.length){titulo('Cronograma');tabela([{t:'Visita',w:70},{t:'Data',w:54},{t:'Aplicações',w:50}],d.sessoes.map((s,i)=>[s.nome||('Visita '+(i+1)),s.data?fmtData(s.data)+(s.hora?' '+s.hora:''):'A combinar',(s.itens||[]).join(', ')||'—']))}
+  titulo('Investimento');
+  const linhas=(d.itens||[]).map(i=>[i.nome,String(i.qtd??1),i.cortesia?'Cortesia':(ctrBRL(Number(i.valor)||0)||'R$ 0,00')]);
+  tabela([{t:'Item',w:104},{t:'Qtd. / Aplicações',w:36},{t:'Valor',w:34,a:'right'}],linhas,['Total',ctrBRL(d.total)||'R$ 0,00']);
+  const N=d.parcelas||1;
+  if(N>1||d.pagamento){doc.setFontSize(10);doc.setTextColor(...TINTA);quebra(7);doc.text('Pagamento: '+[N>1?N+'x de '+(ctrBRL(Math.round(d.total/N*100)/100)||''):'à vista',d.pagamento].filter(Boolean).join(' · '),m,y);y+=8}
+  const cond=String(d.obs||'').split(/\n+/).map(x=>x.trim()).filter(Boolean);
+  if(cond.length||N>1||d.pagamento){titulo('Condições');doc.setFontSize(10);doc.setTextColor(...TINTA);
+    const tops=cond.slice();if(d.pagamento)tops.push('Forma de pagamento: '+d.pagamento+(N>1?', em '+N+' parcelas':''));else if(N>1)tops.push('Pagamento em '+N+' parcelas.');
+    tops.forEach(c=>{const ls=doc.splitTextToSize(c.replace(/^[•\-]\s*/,''),W-2*m-6);quebra(ls.length*5+1);doc.setTextColor(...OURO);doc.text('•',m,y);doc.setTextColor(...TINTA);doc.text(ls,m+5,y);y+=ls.length*5+1.5})}
+  const n=doc.getNumberOfPages();
+  for(let k=1;k<=n;k++){doc.setPage(k);const fy=H-30;doc.setDrawColor(...OURO);doc.setLineWidth(0.3);doc.line(W/2-32,fy,W/2+32,fy);
+    doc.setFont('times','normal');doc.setFontSize(11);doc.setTextColor(...MARROM);if(MED)doc.text(String(MED),W/2,fy+5.5,{align:'center'});
+    doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(...SUAVE);
+    const l2=[CRM,marca.especialidade||''].filter(Boolean).join(' · ');if(l2)doc.text(l2,W/2,fy+10,{align:'center'});
+    const insta=marca.instagram||consult.instagram||'';const l3=[consult.endereco||'',insta?(String(insta).startsWith('@')?insta:'@'+insta):''].filter(Boolean).join('  ·  ');
+    if(l3)doc.text(doc.splitTextToSize(l3,W-2*m),W/2,fy+14.5,{align:'center'});
+    if(n>1)doc.text(k+' / '+n,W-m,H-8,{align:'right'})}
+  return doc}
+async function orcPropostaBaixar(d){if(!window.jspdf){toast('PDF ainda carregando');return false}
+  const blob=orcPropostaPdf(d).output('blob');const nome=nomeArq('Proposta',d.paciente,d.data||hoje(),false);
+  try{const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=nome;a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>{try{window.open(url,'_blank')}catch(e){}},300);setTimeout(()=>URL.revokeObjectURL(url),60000);toast('Proposta em PDF gerada');return true}
+  catch(e){if(dl){try{await dl.save({filename:nome,data:blob});return true}catch(x){}}toast('Não consegui gerar o PDF');return false}}
+function orcPropostaZap(d,pacId){
+  const pac=(pacId&&pacientes.find(x=>x.id===pacId))||pacientes.find(x=>norm(x.nome)===norm(d.paciente||''))||{};
+  let tel=String(pac.telefone||'').replace(/\D/g,'');if(tel&&tel.length<=11)tel='55'+tel;
+  const N=d.parcelas||1,prim=String(d.paciente||'').trim().split(/\s+/)[0]||'';
+  const itens=(d.itens||[]).map(i=>'• '+i.nome+(Number(i.qtd)>1?' ('+i.qtd+')':'')+': '+(i.cortesia?'cortesia':(ctrBRL(Number(i.valor)||0)||'R$ 0,00'))).join('\n');
+  const msg=['Olá'+(prim?', '+prim:'')+'! Segue '+(d.plano?'a proposta do seu '+d.plano:'a sua proposta de orçamento')+'.',itens,'Total: '+(ctrBRL(d.total)||'R$ 0,00')+(N>1?' em '+N+'x de '+(ctrBRL(Math.round(d.total/N*100)/100)||''):''),d.pagamento?'Forma de pagamento: '+d.pagamento:'',d.obs?String(d.obs).trim():'',MED||''].filter(Boolean).join('\n');
+  const url='https://wa.me/'+(tel||'')+'?text='+encodeURIComponent(msg);
+  try{orcPropostaBaixar(d)}catch(e){}
+  const w=window.open(url,'_blank','noopener');if(!w)toast('Permita pop-ups para abrir o WhatsApp');
+  if(!tel)toast('Paciente sem telefone no cadastro: escolha o contato no WhatsApp')}
+function orcPropostaBotoesPlanos(){const v=$('#orcView');if(!v)return;const cards=[...v.querySelectorAll('section.card')].filter(c=>c.querySelector('h2')&&(c.querySelector('table.orc')||c.querySelector('[data-edorc]'))&&!/^Resumo$/.test(c.querySelector('h2').textContent.trim()));
+  cards.forEach(c=>{if(c.querySelector('[data-orcppdf]'))return;const nome=c.querySelector('h2').textContent.trim();const p=planos.find(x=>String(x.nome).trim()===nome);if(!p)return;const tem=(p.orcamento?.itens||[]).length||ctrNum(p.orcamento?.valorTotal)>0;if(!tem)return;
+    const b=document.createElement('button');b.type='button';b.className='sm';b.dataset.orcppdf=p.id;b.textContent='Gerar PDF / Proposta';const row=c.querySelector('div.row');if(row)row.appendChild(b);else c.appendChild(b);
+    const z=document.createElement('button');z.type='button';z.className='sm';z.dataset.orcpzap=p.id;z.textContent='Enviar no WhatsApp';b.insertAdjacentElement('afterend',z)})}
+function orcNovoForm(){const o=orcNovoEdit;if(!o)return '';
+  return `<section class="card box" id="orcNovoForm"><h3 style="margin-top:0">${o.id?'Editar Orçamento':'Novo Orçamento'}</h3>
+  <div class="two"><div><label for="orcNPac">Paciente</label><input id="orcNPac" list="dlPac" autocomplete="off" placeholder="Busque na lista ou digite um nome novo" value="${esc(o.paciente||'')}"></div>
+  <div><label for="orcNPlano">Plano ou Serviço</label><input id="orcNPlano" placeholder="Ex.: Protocolo 3 meses, Implante" value="${esc(o.plano||'')}"></div>
+  <div><label for="orcNValor">Valor Total (R$)</label><input id="orcNValor" inputmode="decimal" placeholder="Ex.: 6.000,00" value="${esc(o.valor||'')}"${(o.itens||[]).some(i=>i.nome)?' readonly title="Somado pelos itens abaixo"':''}></div>
+  <div><label for="orcNParc">Número de Parcelas</label><input id="orcNParc" type="number" min="1" step="1" inputmode="numeric" value="${esc(o.parcelas||'1')}"></div>
+  <div><label for="orcNPag">Forma de Pagamento</label><select id="orcNPag"><option value="">Escolha…</option>${ORCN_PAG.map(x=>`<option${o.pagamento===x?' selected':''}>${x}</option>`).join('')}</select></div>
+  <div><label for="orcNIni">Data de Início</label><input id="orcNIni" type="date" value="${esc(o.inicio||hoje())}"></div></div>
+  <label>Itens (opcional: 1 ou mais itens somam o Valor Total automaticamente)</label>
+  <div class="orc-grid" style="font-size:12px;color:var(--mut)"><span>Item</span><span>Qtd. / Aplicações</span><span>Valor (R$)</span><span></span></div>
+  <div id="orcNItens">${((o.itens&&o.itens.length)?o.itens:[{nome:'',qtd:1,valor:''}]).map(orcNItemRow).join('')}</div>
+  <div class="row" style="margin-top:8px;align-items:center"><button type="button" class="sm" data-orcnadditem>+ Item</button><span class="note" id="orcNSoma" style="margin:0"></span></div>
+  <label for="orcNDesc">Acompanhamento / Descrição (aparece na proposta em PDF)</label><textarea id="orcNDesc" style="min-height:70px" placeholder="Ex.: Consultas médicas, bioimpedância, aplicações e suporte remoto">${esc(o.descricao||'')}</textarea>
+  <label for="orcNObs">Condições / Observações</label><textarea id="orcNObs" style="min-height:80px" placeholder="Ex.: Cortesia de avaliação de bioimpedância. Pagamento via Pix ou cartão.">${esc(o.obs||'')}</textarea>
+  <div class="row" style="margin-top:12px;justify-content:flex-end"><button type="button" data-orcncancela>Cancelar</button><button type="button" class="pri" data-orcnsalva>Salvar Orçamento</button></div></section>`}
+function drawOrcNovos(){const box=$('#orcNovoBox'),lst=$('#orcListaNova');if(!box||!lst)return;
+  if(!box.contains(document.activeElement))box.innerHTML=orcNovoForm();
+  if(lst.contains(document.activeElement)&&document.activeElement.matches('select'))return;
+  lst.innerHTML=`<section class="card"><h3 style="margin-top:0">Orçamentos lançados</h3>${orcNovos.length?`<ul class="hist">${orcNovos.map(o=>{const N=Math.max(1,Math.round(Number(o.parcelas)||1)),tot=ctrNum(o.valor),st=o.status||'Aberto';
+    return `<li><div style="min-width:0"><b>${esc(o.paciente||'Sem paciente')}</b><small>${esc(o.plano||'Orçamento')} · ${esc(ctrBRL(tot)||'R$ 0,00')}${N>1?' em '+N+'x de '+esc(ctrBRL(Math.round(tot/N*100)/100)):''}${o.pagamento?' · '+esc(o.pagamento):''} · início ${esc(fmtData(o.inicio||''))}</small>${o.obs?`<small>${esc(o.obs)}</small>`:''}
+    <div class="row" style="gap:4px;margin-top:6px" role="group" aria-label="Status do orçamento">${ORCN_ST.map(x=>`<button type="button" class="chip sm" data-orcnst="${esc(o.id)}|${x}" aria-pressed="${String(st===x)}">${x}</button>`).join('')}</div></div>
+    <div class="row" style="gap:6px">${st==='Fechado'?(o.finLancado?`<button class="sm" disabled aria-disabled="true" title="Parcelas já lançadas no Financeiro">No Financeiro ✓</button>`:`<button class="sm pri" data-orcnfin="${esc(o.id)}">Lançar no Financeiro</button>`):(o.finLancado?`<button class="sm" disabled aria-disabled="true">No Financeiro ✓</button>`:'')}<button class="sm" data-orcnpdf="${esc(o.id)}">Gerar PDF / Proposta</button><button class="sm" data-orcnzap="${esc(o.id)}">Enviar no WhatsApp</button><button class="sm" data-orcnedit="${esc(o.id)}">Editar</button><button class="sm" data-orcndel="${esc(o.id)}">${orcNovoDel===o.id?'Confirmar Exclusão':'Excluir'}</button></div></li>`}).join('')}</ul>`:'<p class="empty" style="margin:0">Nenhum orçamento ainda. Toque em “+ Novo Orçamento” para criar o primeiro.</p>'}</section>`}
+async function orcNovoLancarFin(o){
+  if(!o)return false;
+  if(o.finLancado){toast('Este orçamento já está no Financeiro');return true}
+  if(!db){toast('Sem conexão para salvar agora');return false}
+  if(orcNovoEmCurso.has(o.id))return false;
+  const tot=Math.round(ctrNum(o.valor)*100)/100;if(!(tot>0)){toast('Confira o valor do orçamento antes de lançar no Financeiro');return false}
+  orcNovoEmCurso.add(o.id);
+  const N=Math.max(1,Math.round(Number(o.parcelas)||1)),cent=Math.round(tot*100),base=Math.floor(cent/N);
+  try{
+    for(let i=1;i<=N;i++){
+      const v=(i<N?base:cent-base*(N-1))/100;
+      const l={id:'orc_'+o.id+'_'+i,paciente:o.paciente||'',descricao:'Orçamento '+(o.plano||'Orçamento')+' ('+i+'/'+N+')',valor:v,data:ctrMaisMeses(o.inicio||hoje(),i-1),forma:o.pagamento||'',status:'pendente',criado:new Date().toISOString(),orcamentoId:o.id,parcela:i,parcelas:N};
+      if(!await salvarLanc(l))throw new Error('fin');
+    }
+    await db.doc('orcamentos/'+o.id).set({...JSON.parse(JSON.stringify(o)),finLancado:true,finLancadoEm:hoje(),atualizado:Date.now()});
+    o.finLancado=true;const vivo=orcNovos.find(x=>x.id===o.id);if(vivo)vivo.finLancado=true;
+    toast(N===1?'Orçamento lançado no Financeiro (1 parcela a receber)':N+' parcelas do orçamento lançadas no Financeiro (a receber)');
+    drawOrcNovos();return true;
+  }catch(e){toast('Não consegui lançar o orçamento no Financeiro. Tente de novo.');return false}
+  finally{orcNovoEmCurso.delete(o.id)}
+}
+function orcNovoUi(){if(orcNovoUiFeito)return;orcNovoUiFeito=true;
+  const bt=$('#orcNovoBtn');if(bt)bt.addEventListener('click',()=>{orcNovoEdit={paciente:'',plano:'',valor:'',parcelas:'1',pagamento:'',inicio:hoje(),obs:''};const b=$('#orcNovoBox');if(b)b.innerHTML=orcNovoForm();setTimeout(()=>$('#orcNPac')?.focus(),50)});
+  document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('button');if(!t)return;const d=t.dataset||{};
+    if(t.id==='orcNovoBtn')return;
+    if(d.orcncancela!==undefined){orcNovoEdit=null;drawOrcNovos();return}
+    if(d.orcnsalva!==undefined){const g=id=>String(($('#'+id)||{}).value||'').trim();
+      const paciente=g('orcNPac'),plano=g('orcNPlano'),valor=g('orcNValor'),parcelas=Math.max(1,Math.round(Number(g('orcNParc'))||1)),pagamento=g('orcNPag'),inicio=g('orcNIni')||hoje(),obs=g('orcNObs');
+      if(!paciente){toast('Informe o paciente');return}
+      if(!db){toast('Sem conexão para salvar agora');return}
+      const pac=pacientes.find(x=>norm(x.nome)===norm(paciente));
+      const ant=orcNovoEdit&&orcNovoEdit.id?orcNovos.find(x=>x.id===orcNovoEdit.id)||orcNovoEdit:{};
+      const id=(orcNovoEdit&&orcNovoEdit.id)||('o'+Date.now().toString(36));
+      const itens=orcNLerItens();let valorF=valor;const soma=itens.reduce((t,i)=>t+(i.cortesia?0:Number(i.valor)||0),0);if(itens.length&&soma>0)valorF=String(Math.round(soma*100)/100).replace('.',',');
+      if(!(ctrNum(valorF)>0)){toast('Confira o valor total');return}
+      const descricao=g('orcNDesc');
+      const doc={...JSON.parse(JSON.stringify(ant)),paciente:pac?pac.nome:paciente,pacId:pac?pac.id:(ant.pacId||''),plano,valor:valorF,itens,descricao,parcelas:String(parcelas),pagamento,inicio,obs,status:ant.status||'Aberto',criado:ant.criado||Date.now(),atualizado:Date.now()};delete doc.id;
+      try{await db.doc('orcamentos/'+id).set(doc);const i=orcNovos.findIndex(x=>x.id===id);if(i>=0)orcNovos[i]={id,...doc};else orcNovos.unshift({id,...doc});orcNovoEdit=null;drawOrcNovos();toast('Orçamento salvo')}catch{toast('Não consegui salvar o orçamento. Tente de novo.')}return}
+    if(d.orcnst){const [id,st]=d.orcnst.split('|');const o=orcNovos.find(x=>x.id===id);if(!o||!ORCN_ST.includes(st))return;if((o.status||'Aberto')===st)return;
+      try{await db.doc('orcamentos/'+id).set({...JSON.parse(JSON.stringify(o)),status:st,atualizado:Date.now()});o.status=st;drawOrcNovos();toast('Orçamento marcado como '+st)}catch{toast('Não consegui mudar o status. Tente de novo.')}return}
+    if(d.orcnedit){const o=orcNovos.find(x=>x.id===d.orcnedit);if(!o)return;orcNovoEdit={...o};const b=$('#orcNovoBox');if(b){b.innerHTML=orcNovoForm();try{b.scrollIntoView({block:'start',behavior:'smooth'})}catch(x){}}return}
+    if(d.orcndel){const o=orcNovos.find(x=>x.id===d.orcndel);if(!o)return;if(orcNovoDel!==o.id){orcNovoDel=o.id;drawOrcNovos();setTimeout(()=>{if(orcNovoDel===o.id){orcNovoDel=null;drawOrcNovos()}},4000);return}
+      orcNovoDel=null;try{await db.doc('orcamentos/'+o.id).delete();orcNovos=orcNovos.filter(x=>x.id!==o.id);if(orcNovoEdit&&orcNovoEdit.id===o.id)orcNovoEdit=null;drawOrcNovos();toast('Orçamento excluído')}catch{toast('Não consegui excluir. Tente de novo.')}return}
+    if(d.orcnpdf){const o=orcNovos.find(x=>x.id===d.orcnpdf);if(o)await orcPropostaBaixar(orcPropostaDeNovo(o));return}
+    if(d.orcnzap){const o=orcNovos.find(x=>x.id===d.orcnzap);if(o)orcPropostaZap(orcPropostaDeNovo(o),o.pacId);return}
+    if(d.orcpzap){const p=planos.find(x=>x.id===d.orcpzap);if(p)orcPropostaZap(orcPropostaDePlano(p),p.pacId);return}
+    if(d.orcppdf){const p=planos.find(x=>x.id===d.orcppdf);if(p)await orcPropostaBaixar(orcPropostaDePlano(p));return}
+    if(d.orcnadditem!==undefined){const box=$('#orcNItens');if(box){box.insertAdjacentHTML('beforeend',orcNItemRow({nome:'',qtd:1,valor:''}));box.lastElementChild.querySelector('[data-f="nome"]')?.focus()}return}
+    if(d.orcnrm!==undefined){const r=t.closest('[data-orni]');if(r){const box=r.parentElement;r.remove();if(box&&!box.children.length)box.insertAdjacentHTML('beforeend',orcNItemRow({nome:'',qtd:1,valor:''}));orcNSoma()}return}
+    if(d.orcnfin){const o=orcNovos.find(x=>x.id===d.orcnfin);if(o)await orcNovoLancarFin(o);return}
+  });
+  orcNovoOuvir();drawOrcNovos();
+}
+
 /* ---------- contratos: modelos do consultório e contrato de cada paciente ---------- */
 let ctrMods=[],ctrs=[],ctrEdit=null,ctrNovoPac=null,ctrArqMod=null;
 const CTR_PAG=['Pix','Cartão de Crédito','Boleto','Dinheiro','Transferência'];
@@ -2139,12 +2337,37 @@ function ctrOuvir(){if(!db||papelFixo)return;
   db.collection('contratos_mod').onSnapshot(s=>{ctrMods=s.docs.map(d=>({id:d.id,...JSON.parse(JSON.stringify(d.data()))})).sort((a,b)=>String(a.nome).localeCompare(String(b.nome),'pt'));drawCtr();ctrPacRedraw()},()=>{});
   db.collection('contratos').onSnapshot(s=>{ctrs=s.docs.map(d=>({id:d.id,...JSON.parse(JSON.stringify(d.data()))})).sort((a,b)=>(b.criado||0)-(a.criado||0));drawCtr();ctrBadge();ctrPacRedraw()},()=>{})}
 function ctrPacRedraw(){try{if(mainTab==='pacientes'&&pcSel&&$('#ctrBox'))drawCtrPac(pacientes.find(x=>x.id===pcSel))}catch(e){}}
+/* GB-113 (21/12): contrato -> Financeiro. Lança as parcelas uma única vez (ids fixos por contrato+parcela e marca c.finLancado) */
+const ctrFinEmCurso=new Set();
+function ctrMaisMeses(iso,n){const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso||''));const base=m?[+m[1],+m[2]-1,+m[3]]:null;const d0=base?base[2]:new Date().getDate();const y=base?base[0]:new Date().getFullYear(),mo=(base?base[1]:new Date().getMonth())+n;
+  const ult=new Date(y,mo+1,0).getDate();const d=new Date(y,mo,Math.min(d0,ult));return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+async function ctrLancarFin(c,auto){
+  if(!c)return false;
+  if(c.finLancado){if(!auto)toast('Este contrato já está no Financeiro');return true}
+  if(!db){toast('Sem conexão para salvar agora');return false}
+  if(ctrFinEmCurso.has(c.id))return false;
+  const tot=Math.round(ctrNum(c.valor)*100)/100;if(!(tot>0)){if(!auto)toast('Confira o valor do contrato antes de lançar no Financeiro');return false}
+  ctrFinEmCurso.add(c.id);
+  const N=Math.max(1,Math.round(Number(c.parcelas)||1)),cent=Math.round(tot*100),base=Math.floor(cent/N);
+  try{
+    for(let i=1;i<=N;i++){
+      const v=(i<N?base:cent-base*(N-1))/100;
+      const l={id:'ctr_'+c.id+'_'+i,paciente:c.paciente||'',descricao:'Contrato '+(c.modNome||'Contrato')+' ('+i+'/'+N+')',valor:v,data:ctrMaisMeses(c.inicio||hoje(),i-1),forma:c.pagamento||'',status:'pendente',criado:new Date().toISOString(),contratoId:c.id,parcela:i,parcelas:N};
+      if(!await salvarLanc(l))throw new Error('fin');
+    }
+    await db.doc('contratos/'+c.id).set({...JSON.parse(JSON.stringify(c)),finLancado:true,finLancadoEm:hoje(),atualizado:Date.now()});
+    c.finLancado=true;const vivo=ctrs.find(x=>x.id===c.id);if(vivo&&vivo!==c){vivo.finLancado=true;if(c.status)vivo.status=c.status;if(c.assinado)vivo.assinado=c.assinado}
+    toast(N===1?'Contrato lançado no Financeiro (1 parcela a receber)':N+' parcelas do contrato lançadas no Financeiro (a receber)');
+    ctrPacRedraw();return true;
+  }catch(e){toast('Não consegui lançar o contrato no Financeiro. Tente de novo.');return false}
+  finally{ctrFinEmCurso.delete(c.id)}
+}
 function ctrBadge(){const b=document.querySelector('[data-main=ctr]');if(!b)return;const n=ctrPend().length;b.innerHTML='Contratos'+(n?` <span class="ctrN" title="Aguardando assinatura">${n}</span>`:'')}
 function drawCtr(){const v=$('#ctrView');if(!v)return;if(v.contains(document.activeElement)&&document.activeElement.matches('input,textarea'))return;
   const pend=ctrPend(),m=ctrEdit;
   v.innerHTML=`${pend.length?`<section class="card box ctrAlerta"><h2>${pend.length} ${pend.length===1?'Contrato Aguardando':'Contratos Aguardando'} Assinatura</h2><ul class="hist">${pend.map(c=>`<li><div style="min-width:0"><b>${esc(c.paciente)}</b><small>${esc(c.modNome||'Contrato')} · ${esc(fmtData(c.inicio||''))} · ${c.enviado?'enviado em '+esc(fmtData(c.enviado)):'ainda não enviado'}</small></div><button class="sm" data-ctrpac="${esc(c.pacId)}">Abrir Paciente</button></li>`).join('')}</ul></section>`:''}
   <section class="card box"><h2>Meus Modelos de Contrato</h2>
-  ${ctrMods.length?`<ul class="hist">${ctrMods.map(x=>`<li><div style="min-width:0"><b>${esc(x.nome)}</b><small>${x.texto?'Texto com campos automáticos':'Sem texto'}${x.arquivo?' · arquivo '+esc(x.arquivo.nome||'anexado'):''}</small></div><div class="row" style="gap:6px;flex-wrap:nowrap">${x.arquivo?`<a class="btnlink sm" href="${esc(x.arquivo.url)}" target="_blank" rel="noopener">Ver Arquivo</a>`:''}<button class="sm" data-ctredit="${esc(x.id)}">Editar</button><button class="sm" data-ctrdel="${esc(x.id)}">${x.id===ctrDelConf?'Confirmar Exclusão':'Excluir'}</button></div></li>`).join('')}</ul>`:'<p class="empty">Nenhum modelo ainda. Cada consultório usa o seu; adicione quantos quiser, como o Plano de Acompanhamento.</p>'}
+  ${ctrMods.length?`<ul class="hist">${ctrMods.map(x=>`<li><div style="min-width:0"><b>${esc(x.nome)}</b><small>${x.texto?'Texto com campos automáticos':'Sem texto'}${x.arquivo?' · arquivo '+esc(x.arquivo.nome||'anexado'):''}</small></div><div class="row" style="gap:6px;flex-wrap:nowrap">${x.arquivo?`<a class="btnlink sm" href="${esc(x.arquivo.url)}" data-nome="${esc(x.arquivo.nome||'contrato')}" target="_blank" rel="noopener">Ver Arquivo</a>`:''}<button class="sm" data-ctredit="${esc(x.id)}">Editar</button><button class="sm" data-ctrdel="${esc(x.id)}">${x.id===ctrDelConf?'Confirmar Exclusão':'Excluir'}</button></div></li>`).join('')}</ul>`:'<p class="empty">Nenhum modelo ainda. Cada consultório usa o seu; adicione quantos quiser, como o Plano de Acompanhamento.</p>'}
   <div class="row" style="margin-top:10px"><button class="pri sm" data-ctrnovo>+ Novo Modelo</button></div></section>
   ${m?`<section class="card box" id="ctrForm"><h2>${m.id?'Editar Modelo':'Novo Modelo'}</h2>
     <label for="ctrNome">Nome do Modelo</label><input id="ctrNome" value="${esc(m.nome||'')}" placeholder="Ex.: Plano de Acompanhamento">
@@ -2163,7 +2386,7 @@ function drawCtrPac(p){const box=$('#ctrBox');if(!box)return;if(!p||papelFixo||p
   const par=f?Number(f.parcelas)||1:1,tot=f?ctrNum(f.valor):0;
   box.innerHTML=`<h3>Contrato</h3>
   ${lista.length?`<ul class="hist">${lista.map(c=>`<li><div style="min-width:0"><b>${esc(c.modNome||'Contrato')}</b><small><span class="ctrSt${c.status==='Assinado'?' ok':''}">${esc(c.status||'Aguardando Assinatura')}</span> · ${esc(c.meses?c.meses+' meses · ':'')}${esc(ctrBRL(ctrNum(c.valor)))}${c.parcelas?' em '+esc(c.parcelas)+'x':''} · ${c.enviado?'enviado em '+esc(fmtData(c.enviado)):'não enviado'}</small></div>
-    <div class="row" style="gap:6px">${c.assinado?`<a class="btnlink sm" href="${esc(c.assinado.url)}" target="_blank" rel="noopener">Ver Assinado</a>`:`<button class="sm" data-ctrenv="${esc(c.id)}">Enviar ao Paciente</button><label class="btnlink sm ctrUp">Anexar Assinado<input type="file" accept=".pdf,application/pdf" data-ctrass="${esc(c.id)}" hidden></label>`}<button class="sm" data-ctrpdf="${esc(c.id)}">Baixar PDF</button></div></li>`).join('')}</ul>`:'<p class="empty" style="margin:0">Nenhum contrato ainda.</p>'}
+    <div class="row" style="gap:6px">${c.assinado?`<a class="btnlink sm" href="${esc(c.assinado.url)}" data-nome="${esc(c.assinado.nome||'contrato-assinado')}" target="_blank" rel="noopener">Ver Assinado</a>`:`<button class="sm" data-ctrenv="${esc(c.id)}">Enviar ao Paciente</button><label class="btnlink sm ctrUp">Anexar Assinado<input type="file" accept=".pdf,application/pdf" data-ctrass="${esc(c.id)}" hidden></label>`}<button class="sm" data-ctrpdf="${esc(c.id)}">Baixar PDF</button>${c.finLancado?`<button class="sm" disabled aria-disabled="true" title="Parcelas já lançadas no Financeiro">No Financeiro ✓</button>`:`<button class="sm" data-ctrfin="${esc(c.id)}">Lançar no Financeiro</button>`}</div></li>`).join('')}</ul>`:'<p class="empty" style="margin:0">Nenhum contrato ainda.</p>'}
   ${f?`<div class="grp ctrNovo"><label>Modelo</label><div class="injBtns">${ctrMods.map(x=>ch('modId',x.id,x.nome)).join('')||'<span class="note">Cadastre um modelo na aba Contratos.</span>'}</div>
     <label>Meses</label><div class="injBtns">${[3,6,9,12].map(k=>ch('meses',k,k+' meses')).join('')}</div>
     <label>Forma de Pagamento</label><div class="injBtns">${CTR_PAG.map(k=>ch('pagamento',k)).join('')}</div>
@@ -2197,6 +2420,21 @@ function ctrEnviar(c){const p=pacientes.find(x=>x.id===c.pacId)||{},tel=String(p
     $('#ctrEnvLinks').innerHTML=`<p class="note">O PDF do contrato foi baixado. ${L.length?'Abra a conversa, anexe o PDF e envie.':'Cadastre o telefone ou o e-mail do paciente para abrir a conversa daqui.'}</p><div class="row">${L.join('')}<button type="button" data-close="dlgCtr">Fechar</button></div>`;
     $('#ctrEnvLinks').hidden=false;$('#ctrEnvBtns').hidden=true};
   $('#dlgCtr').showModal()}
+/* Arquivo de contrato: tenta o armazenamento do Supabase; se não estiver liberado ou falhar, guarda o arquivo (até 2 MB) junto do modelo no banco. */
+const CTR_ARQ_MAX=2*1024*1024;
+async function ctrSobeArquivo(f){
+  if(assets){try{const a=await assets.upload(f);if(a&&a.url)return {id:a.id,url:a.url,nome:f.name,tipo:f.type||'application/octet-stream'}}catch(e){}}
+  if(f.size>CTR_ARQ_MAX){const e=new Error('grande');e.grande=true;throw e}
+  const url=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result));r.onerror=()=>no(new Error('leitura'));r.readAsDataURL(f)});
+  return {url,nome:f.name,tipo:f.type||'application/octet-stream',tam:f.size,local:true};
+}
+function ctrErroArquivo(e){return e&&e.grande?'O arquivo passa de 2 MB. Envie um arquivo menor ou cole o texto do contrato.':'Não consegui ler o arquivo. Tente de novo ou cole o texto do contrato.'}
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href^="data:"]');if(!a)return;e.preventDefault();
+  try{const [h,b64]=a.getAttribute('href').split(',');const mime=(h.match(/^data:([^;]+)/)||[])[1]||'application/octet-stream';const bin=atob(b64);const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+    const url=URL.createObjectURL(new Blob([u],{type:mime}));const nome=a.dataset.nome||'contrato';
+    if(mime==='application/pdf'||mime.startsWith('image/')){const w=window.open(url,'_blank');if(!w){const d=document.createElement('a');d.href=url;d.download=nome;d.click()}}
+    else{const d=document.createElement('a');d.href=url;d.download=nome;document.body.appendChild(d);d.click();d.remove()}
+    setTimeout(()=>URL.revokeObjectURL(url),60000)}catch(err){toast('Não consegui abrir o arquivo')}},true);
 function ctrUi(){
   document.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
     if(d.ctrnovo!==undefined){ctrEdit={};ctrArqMod=null;drawCtr();setTimeout(()=>$('#ctrNome')&&$('#ctrNome').focus(),0);return}
@@ -2206,7 +2444,7 @@ function ctrUi(){
     if(d.ctrcampo){const ta=$('#ctrTexto');if(!ta)return;const s=ta.selectionStart??ta.value.length,ins='{{'+d.ctrcampo+'}}';ta.value=ta.value.slice(0,s)+ins+ta.value.slice(ta.selectionEnd??s);ta.focus();ta.selectionStart=ta.selectionEnd=s+ins.length;return}
     if(d.ctrsalva!==undefined){const nome=$('#ctrNome').value.trim(),texto=$('#ctrTexto').value;if(!nome){toast('Dê um nome ao modelo');$('#ctrNome').focus();return}if(!db)return;
       t.disabled=true;let arquivo=ctrEdit.arquivo||null;const f=$('#ctrArq').files&&$('#ctrArq').files[0];
-      if(f){if(!assets){toast('Anexar arquivo não está liberado neste acesso');t.disabled=false;return}try{const a=await assets.upload(f);arquivo={id:a.id,url:a.url,nome:f.name,tipo:f.type}}catch{toast('Não consegui anexar o arquivo');t.disabled=false;return}}
+      if(f){try{arquivo=await ctrSobeArquivo(f)}catch(err){toast(ctrErroArquivo(err));t.disabled=false;return}}
       if(!texto.trim()&&!arquivo){toast('Cole o texto ou anexe o arquivo do contrato');t.disabled=false;return}
       const id=ctrEdit.id||'m'+Date.now().toString(36);
       try{await db.doc('contratos_mod/'+id).set({nome,texto,arquivo,criado:ctrEdit.criado||Date.now(),atualizado:Date.now()});ctrEdit=null;document.activeElement&&document.activeElement.blur&&document.activeElement.blur();drawCtr();toast('Modelo salvo')}catch{toast('Não consegui salvar');t.disabled=false}return}
@@ -2218,13 +2456,14 @@ function ctrUi(){
       const v=ctrValores(p,f),texto=mod.texto?ctrPreenche(mod.texto,v):ctrResumo(v)+(mod.arquivo?'\n\nDemais cláusulas conforme o contrato '+mod.nome+' em anexo.':'');
       const id='k'+Date.now().toString(36);
       try{await db.doc('contratos/'+id).set({pacId:p.id,paciente:p.nome,modId:mod.id,modNome:mod.nome,meses:f.meses,pagamento:f.pagamento,parcelas:f.parcelas,valor:f.valor,inicio:f.inicio,texto,status:'Aguardando Assinatura',criado:Date.now(),atualizado:Date.now()});ctrNovoPac=null;toast('Contrato gerado. Agora é só enviar para assinar.')}catch{toast('Não consegui gerar o contrato')}return}
+    if(d.ctrfin){const c=ctrs.find(x=>x.id===d.ctrfin);if(c)await ctrLancarFin(c,false);return}
     if(d.ctrpdf){const c=ctrs.find(x=>x.id===d.ctrpdf);if(c&&await ctrBaixar(c))toast('Contrato baixado');return}
     if(d.ctrenv){const c=ctrs.find(x=>x.id===d.ctrenv);if(c)ctrEnviar(c);return}
   });
   document.addEventListener('input',e=>{const el=e.target;if(el.id==='ctrValor'&&ctrNovoPac){ctrNovoPac.valor=el.value;const n=ctrNum(el.value),par=Number(ctrNovoPac.parcelas)||1,pp=document.querySelector('.ctrParc');if(pp)pp.textContent=n?par+'x de '+ctrBRL(n/par):''}if(el.id==='ctrIni'&&ctrNovoPac)ctrNovoPac.inicio=el.value});
   document.addEventListener('change',async e=>{const el=e.target;if(!el.dataset||!el.dataset.ctrass)return;const f=el.files&&el.files[0],c=ctrs.find(x=>x.id===el.dataset.ctrass);if(!f||!c)return;
-    if(!assets){toast('Anexar arquivo não está liberado neste acesso');return}
-    try{const a=await assets.upload(f);await db.doc('contratos/'+c.id).set({...c,status:'Assinado',assinado:{id:a.id,url:a.url,nome:f.name},assinadoEm:hoje(),atualizado:Date.now()});toast('Contrato assinado guardado')}catch{toast('Não consegui anexar o contrato assinado')}});
+    let a;try{a=await ctrSobeArquivo(f)}catch(err){toast(ctrErroArquivo(err));return}
+    try{const novo={...c,status:'Assinado',assinado:a,assinadoEm:hoje(),atualizado:Date.now()};await db.doc('contratos/'+c.id).set(novo);toast('Contrato assinado guardado');await ctrLancarFin(novo,true)}catch{toast('Não consegui guardar o contrato assinado')}});
   ctrOuvir();ctrBadge()}
 
 /* lembrete de consulta 24h antes (texto editável; envio automático só depois de conectar o WhatsApp Business da clínica) */
@@ -2419,7 +2658,7 @@ renderLista();renderReceita();drawPlanos();drawCat();drawKits();drawEx();drawPac
     drawPacLista();if(!editando())drawPacDet();
     const n=pacNome();$('#pacInfo').textContent=!n?'':pacAtual()?'No cadastro'+(pacAtual().nascimento?' · '+idade(pacAtual().nascimento)+' anos':'')+(pacAtual().cpf?' · CPF '+pacAtual().cpf:''):'Paciente novo: entra no cadastro quando você baixar ou assinar.';
   },()=>{clearTimeout(ctimer);$('#pcStatus').textContent='Erro ao carregar o cadastro.'});
-  evoOuvir();autoOuvir();try{impUi()}catch(e){}try{ctrUi()}catch(e){}try{lembCfgDraw()}catch(e){}try{estUi()}catch(e){}try{cartMarcasOuvir()}catch(e){}eqOuvir();resOuvir();cfgOuvir();blOuvir();caixaOuvir();
+  evoOuvir();autoOuvir();try{impUi()}catch(e){}try{ctrUi()}catch(e){}try{orcNovoUi()}catch(e){}try{lembCfgDraw()}catch(e){}try{estUi()}catch(e){}try{cartMarcasOuvir()}catch(e){}eqOuvir();resOuvir();cfgOuvir();blOuvir();caixaOuvir();
   db.collection('historico').onSnapshot(s=>{historico=s.docs.map(d=>({id:d.id,...JSON.parse(JSON.stringify(d.data()))}));drawPacLista();if(!editando())drawPacDet()},()=>{});
   db.collection('kits').onSnapshot(s=>{kits=s.docs.map(d=>({id:d.id,...JSON.parse(JSON.stringify(d.data()))})).sort((a,b)=>(a.ordem??99)-(b.ordem??99)||String(a.nome).localeCompare(String(b.nome),'pt'));drawKits()},()=>{});
   db.collection('modelos').onSnapshot(s=>{modelos=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(a.nome).localeCompare(String(b.nome),'pt'));
@@ -2439,14 +2678,21 @@ const TC_MIN=new Set(['e','de','do','da','dos','das','o','a','os','as','em','no'
 const TC_KEEP=new Set(['mg','mcg','ml','g','kg','ui','cm','mm','x','h','min','µg']);
 function tcStr(s){let first=true;return s.replace(/[\p{L}\p{N}][\p{L}\p{N}'’.\-\/@]*/gu,w=>{const lw=w.toLowerCase();let r=w;
   if(/^\p{Ll}/u.test(w)&&!(!first&&TC_MIN.has(lw))&&!TC_KEEP.has(lw)&&!/[\d@\/.]/.test(w))r=w[0].toUpperCase()+w.slice(1);first=false;return r})}
-const TC_SEL='nav button,nav a,h1,h2,h3,h4,th,label[for],button,summary,legend,.memed a,.memed b,.tc';
+const TC_SEL='nav button,nav a,h1,h2,h3,h4,th,label[for],button,summary,legend,.pxCtrl a,.pxCtrl b,.tc';
 function tcEl(el){if(!el.matches||el.closest('.sheets,.folha,[data-raw]'))return;for(const n of el.childNodes)if(n.nodeType===3&&n.nodeValue.trim()){const v=tcStr(n.nodeValue);if(v!==n.nodeValue)n.nodeValue=v}}
 function tcAll(r){if(!r||r.nodeType!==1)return;if(r.matches(TC_SEL))tcEl(r);r.querySelectorAll(TC_SEL).forEach(tcEl)}
 try{new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData'){const p=m.target.parentElement;if(p&&p.matches(TC_SEL))tcEl(p)}else m.addedNodes.forEach(n=>{if(n.nodeType===3){const p=n.parentElement;if(p&&p.matches(TC_SEL))tcEl(p)}else tcAll(n)})}}).observe(document.body,{childList:true,subtree:true,characterData:true})}catch{}
 tcAll(document.body);
 
 </script>
-<script src="esp.js"></script><script src="vichy.js"></script>
+<script src="meds.js"></script>
+<script src="esp.js"></script>
+<style id="pxA4Ctrl">
+/* Receita de Controle Especial: folha em proporção A4 na tela, assinatura e quadros no rodapé (vence a regra antiga do layout.js) */
+.sheet.sheet:has(.boxes){aspect-ratio:210/297!important;min-height:auto!important;display:flex!important;flex-direction:column!important}
+.sheet.sheet:has(.boxes) .foot{margin-top:auto!important}
+.sheet.sheet:has(.boxes) .boxes{margin-top:18px!important}
+</style>
 </body>
 </html>
 

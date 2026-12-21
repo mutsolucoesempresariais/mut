@@ -96,7 +96,7 @@ body.pxL .pxIdW #pac{padding-right:100px}
 @media print{#pxIdade,.pxIdH,.pxIdA{display:none!important}}
 `;
 const $=s=>document.querySelector(s);
-const GRUPOS=[['Atendimento',['rec','pacientes','receitas','exames','docs','planos']],['Equipe',['enf','nut']],['Gestão do Consultório',['est','fin','ctr','orc','crm']]];
+const GRUPOS=[['Atendimento',['rec','pacientes','receitas','exames','docs','planos']],['Equipe',['enf','nut']],['Gestão do Consultório',['est','fin','orc','crm']],['Jurídico',['ctr']]];
 function iaCheck(){const b=$('#iaBtn');if(!b)return;const s=$('#perfil');const v=s?s.value:'med';b.classList.toggle('pxSemIa',!(v==='med'||v==='enf'))}
 function aviso(){let d=$('#pxIaAviso');if(!d){d=document.createElement('dialog');d.id='pxIaAviso';d.innerHTML='<h2>IA do Mut PrescrIA</h2><p>A IA para ditar ou escrever receitas, exames e evoluções liga quando a conta de IA do Mut PrescrIA estiver ativa. Até lá, todo o resto funciona normalmente.</p><button type="button">Entendi</button>';d.querySelector('button').onclick=()=>d.close();document.body.appendChild(d)}try{d.showModal()}catch(e){d.setAttribute('open','')}}
 const lsG=k=>{try{return localStorage.getItem(k)}catch(e){return null}},lsS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
@@ -2244,6 +2244,20 @@ document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.c
     catch(er){if(w)try{w.close()}catch(_){}b.disabled=false;T('Não consegui gerar o link. Tente de novo.')}return}
   if(d.dapcopia){const t=Q('#pxDapMsg');const tx=t?t.value:dap.msg;try{await navigator.clipboard.writeText(tx);T('Mensagem copiada')}catch(er){if(t){t.select();document.execCommand('copy');T('Mensagem copiada')}}return}});
 
+/* ---------- GB-110 (21/12): um reconhecimento de voz por vez ----------
+   O navegador só deixa UM SpeechRecognition usar o microfone. Se o ditado (🎤), o Comando de Voz,
+   a Gravar Consulta ou a Gravação da Evolução ficarem ligados juntos, o novo falha (aborted / audio-capture).
+   Cada recurso registra aqui como parar; ao começar, para os outros. */
+window.pxVozCoord=window.pxVozCoord||(function(){
+  const donos={};let atual=null;
+  return {
+    registra(nome,parar){donos[nome]=parar},
+    pega(nome){Object.keys(donos).forEach(n=>{if(n!==nome){try{donos[n]()}catch(e){}}});atual=nome},
+    solta(nome){if(atual===nome)atual=null},
+    atual(){return atual}
+  };
+})();
+
 /* ---------- microfone: ditar em qualquer campo de texto ---------- */
 /* número falado: "dois ml", "dois vírgula cinco", "meio", "um e meio", "100 unidades" */
 const NUMS={zero:0,um:1,uma:1,dois:2,duas:2,'três':3,tres:3,quatro:4,cinco:5,seis:6,sete:7,oito:8,nove:9,dez:10,onze:11,doze:12,treze:13,quatorze:14,catorze:14,quinze:15,dezesseis:16,dezessete:17,dezoito:18,dezenove:19,vinte:20,trinta:30,quarenta:40,cinquenta:50,sessenta:60,setenta:70,oitenta:80,noventa:90,cem:100,cento:100,duzentos:200,duzentas:200,trezentos:300,quatrocentos:400,quinhentos:500,seiscentos:600,setecentos:700,oitocentos:800,novecentos:900};
@@ -2258,15 +2272,16 @@ let micAlvo=null,rec=null,micBtn=null;
 function micUi(){if(!SR||micBtn)return;micBtn=document.createElement('button');micBtn.type='button';micBtn.id='pxMic';micBtn.hidden=true;micBtn.setAttribute('aria-label','Ditar por voz');micBtn.textContent='🎤';document.body.appendChild(micBtn);
   micBtn.addEventListener('mousedown',e=>e.preventDefault());micBtn.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
   micBtn.addEventListener('click',()=>{if(rec){rec.stop();return}if(!micAlvo)return;comecaMic(micAlvo)});micBtn.addEventListener('touchend',()=>{if(rec){rec.stop();return}if(micAlvo)comecaMic(micAlvo)})}
-function comecaMic(el){try{rec=new SR()}catch(e){T('Ditado indisponível neste navegador');return}rec.lang='pt-BR';rec.continuous=true;rec.interimResults=false;
+function comecaMic(el){try{window.pxVozCoord&&pxVozCoord.pega('ditado')}catch(e){}try{rec=new SR()}catch(e){T('Ditado indisponível neste navegador');return}rec.lang='pt-BR';rec.continuous=true;rec.interimResults=false;
   micBtn.classList.add('on');micBtn.textContent='⏹';
   rec.onresult=ev=>{let t='';for(let i=ev.resultIndex;i<ev.results.length;i++)if(ev.results[i].isFinal)t+=ev.results[i][0].transcript;t=t.trim();if(!t)return;
     const v=el.value,ini=el.selectionStart??v.length,fim=el.selectionEnd??v.length,antes=v.slice(0,ini),sep=antes&&!/\s$/.test(antes)?' ':'';
     if(el.type==='number'){const n=numPt(t);if(n!=null){el.value=n;try{rec.stop()}catch(e){}}else T('Não entendi o número')}else{el.value=antes+sep+t+v.slice(fim);const p=(antes+sep+t).length;try{el.setSelectionRange(p,p)}catch(e){}}
     el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))};
-  rec.onerror=ev=>{if(ev.error==='not-allowed')T('Libere o microfone para este site');};
-  rec.onend=()=>{rec=null;if(micBtn){micBtn.classList.remove('on');micBtn.textContent='🎤'}};
+  rec.onerror=ev=>{const m={'not-allowed':'Libere o microfone para este site.','service-not-allowed':'Libere o microfone para este site.','audio-capture':'Microfone indisponível ou ocupado por outro app ou ligação. Feche a ligação e tente de novo.','network':'Erro de conexão no reconhecimento de voz.'}[ev.error];if(m)T(m)};
+  rec.onend=()=>{rec=null;try{window.pxVozCoord&&pxVozCoord.solta('ditado')}catch(e){}if(micBtn){micBtn.classList.remove('on');micBtn.textContent='🎤'}};
   try{rec.start()}catch(e){rec=null}}
+try{window.pxVozCoord&&pxVozCoord.registra('ditado',()=>{if(rec){try{rec.stop()}catch(e){}}})}catch(e){}
 document.addEventListener('focusin',e=>{const t=e.target;if(!SR||!t||!t.matches)return;
   if(t.matches('textarea, input:not([type]), input[type=text], input[type=search], input[type=number]')&&!t.closest('#pxGate')&&!/senha|password/i.test(t.id+t.name+t.type)){micUi();micAlvo=t;const r=t.getBoundingClientRect();
     micBtn.style.top=Math.max(4,r.top+window.scrollY+(t.tagName==='TEXTAREA'?4:Math.max(0,(r.height-34)/2)))+'px';micBtn.style.left=Math.max(4,r.right+window.scrollX-38)+'px';micBtn.hidden=false}});
@@ -2408,6 +2423,7 @@ function relogio(){const el=Q('#pxGravTm');if(!el||!G)return;const s=Math.floor(
 let tick=null;
 function comecar(){
   if(!SR||G.rodando)return;
+  try{window.pxVozCoord&&pxVozCoord.pega('consulta')}catch(e){}
   const r=new SR();r.lang='pt-BR';r.interimResults=true;r.continuous=!MOVEL;r.maxAlternatives=1;
   r.onresult=e=>{let par='';for(let i=e.resultIndex;i<e.results.length;i++){const x=e.results[i];const t=x[0].transcript;if(x.isFinal){G.texto+=(G.texto?' ':'')+t.trim()}else par+=t}G.parcial=par;mostraTexto()};
   r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){G.rodando=false;estado();T('O microfone foi bloqueado. Libere o microfone para este site e tente de novo.')}};
@@ -2417,7 +2433,8 @@ function comecar(){
   estado();
   clearInterval(tick);tick=setInterval(relogio,1000);
 }
-function pausar(){if(!G||!G.rodando)return;G.rodando=false;G.tempo+=Date.now()-G.inicio;try{G.rec&&G.rec.stop()}catch(e){}estado()}
+try{window.pxVozCoord&&pxVozCoord.registra('consulta',()=>{try{pausar()}catch(e){}})}catch(e){}
+function pausar(){if(!G||!G.rodando)return;G.rodando=false;try{window.pxVozCoord&&pxVozCoord.solta('consulta')}catch(e){}G.tempo+=Date.now()-G.inicio;try{G.rec&&G.rec.stop()}catch(e){}estado()}
 function estado(){const d=Q('#pxGravDot'),s=Q('#pxGravSt'),b=Q('#pxGravGo');if(!d)return;d.className='gDot'+(G.rodando?'':' off');s.textContent=G.rodando?'Gravando':'Pausado';b.textContent=G.rodando?'❚❚ Pausar':(G.texto?'● Continuar Gravando':'● Começar a Gravar');b.dataset.g=G.rodando?'pausar':'gravar';relogio()}
 
 const PROMPT=t=>`Abaixo está a transcrição automática da conversa de uma consulta entre um profissional de saúde e um paciente, em português do Brasil. A transcrição não separa quem fala e pode ter erros de reconhecimento de voz.
@@ -2513,12 +2530,59 @@ function nasAreas(){
 }
 /* ---------- comando de voz: "abrir estoque", "agenda", "gravar consulta" ---------- */
 const norm=x=>String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
-const SIN={'receita':'prescricao','receitas':'prescricao','prescrever':'prescricao','foto':'estoque por foto','fotos':'estoque por foto','rotina':'rotina da enfermagem','datas':'datas de aplicacoes','aplicacoes':'datas de aplicacoes','configuracao':'configuracoes','ajustes':'configuracoes','atestado':'atestados e documentos','documentos':'atestados e documentos','harmonizacao':'harmonizacao facial e corporal','dermato':'dermatologia','gineco':'ginecologia','endocrino':'endocrinologia','nutro':'nutrologia','pediatra':'pediatria','planos':'planos ativos','acompanhamento':'acompanhamento da enfermagem','financeiro':'financeiro','contrato':'contratos','orcamento':'orcamentos'};
+const SIN={'receita':'prescricao','receitas':'prescricao','prescrever':'prescricao','foto':'estoque por foto','fotos':'estoque por foto','rotina':'rotina da enfermagem','datas':'datas de aplicacoes','aplicacoes':'datas de aplicacoes','configuracao':'configuracoes','ajustes':'configuracoes','atestado':'atestados e documentos','documentos':'atestados e documentos','harmonizacao':'harmonizacao facial e corporal','dermato':'dermatologia','gineco':'ginecologia','endocrino':'endocrinologia','nutro':'nutrologia','pediatra':'pediatria','planos':'planos ativos','acompanhamento':'acompanhamento da enfermagem','financeiro':'financeiro','contrato':'contratos','juridico':'contratos','juridicos':'contratos','orcamento':'orcamentos'};
+/* GB-110 (21/12): Comando de Voz com paciente — "paciente Ana Cláudia", "receita para Ana Cláudia", "evolução da Ana Cláudia", "exames Ana Cláudia", "atestado Ana Cláudia" */
+const listaPacs=()=>{try{return ((window.pxApi&&pxApi.pacientes)||[]).slice()}catch(e){return []}};
+function achaPacs(nome){
+  const k=norm(nome);if(!k)return [];
+  const L=listaPacs().filter(p=>p&&p.nome);
+  const ex=L.filter(p=>norm(p.nome)===k);if(ex.length)return ex;
+  const st=L.filter(p=>norm(p.nome).startsWith(k));if(st.length)return st;
+  const ws=k.split(' ').filter(Boolean);
+  return L.filter(p=>{const n=norm(p.nome);return ws.every(w=>n.includes(w))});
+}
+function vaiPara(aba){const b=QA('[data-main="'+aba+'"]').find(x=>!x.hidden)||Q('[data-main="'+aba+'"]');if(b){b.click();return true}return false}
+function dispara(el){el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))}
+function poePacBarra(p){const i=Q('#pac');if(!i)return false;i.value=p.nome;dispara(i);return true}
+function abreFicha(p,evo){
+  const s=Q('#pcBusca');if(s){s.value=p.nome;dispara(s)}
+  let li=Q('#pcLista [data-pc="'+CSS.escape(String(p.id))+'"]');
+  if(!li)li=QA('#pcLista [data-pc]').find(x=>norm(x.textContent).startsWith(norm(p.nome)));
+  if(li)li.click();
+  if(evo)setTimeout(()=>{const t=Q('#evoTx-med')||Q('#pcDet textarea.evoTx')||Q('#pcDet textarea[data-px-evo-voz]');if(t&&t.offsetParent){try{t.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}}},250);
+}
+const ALVOS={receitas:'Prescrição',pacientes:'Pacientes',exames:'Exames',docs:'Atestados e Documentos'};
+function nomeFalado(fala,nm){const alvo=norm(nm);const orig=String(fala||'').replace(/[.!?,;:]+$/,' ').trim();const palavras=orig.split(/\s+/);for(let i=0;i<palavras.length;i++){if(norm(palavras.slice(i).join(' '))===alvo)return palavras.slice(i).join(' ')}return nm}
+function comandoPaciente(aba,nome,evo,falado){
+  nome=String(nome||'').trim();falado=String(falado||nome).trim();
+  const ach=achaPacs(nome);
+  if(!ach.length){T('Paciente não encontrado: '+falado);return {toast:null}}
+  if(ach.length>1&&!ach.some(p=>norm(p.nome)===norm(nome))){
+    const ns=ach.slice(0,4).map(p=>p.nome).join(', ');
+    T('Encontrei mais de um paciente: '+ns+'. Diga o nome completo.');return {toast:null}}
+  const p=ach.find(x=>norm(x.nome)===norm(nome))||ach[0];
+  vaiPara(aba);
+  setTimeout(()=>{
+    if(aba==='pacientes')abreFicha(p,evo);
+    else poePacBarra(p);
+  },320);
+  return ALVOS[aba]+' · '+p.nome;
+}
 function comando(fala){
-  let f=norm(fala).replace(/^(abrir|abre|abra|ir para|ir pra|vai para|vai pra|va para|mostrar|mostra|entrar em|entra em|tela de|aba de|aba)\s+/,'').replace(/^(a|o|as|os)\s+/,'');
+  let f=norm(fala).replace(/^(por favor\s+)?(abrir|abre|abra|buscar|busca|busque|procurar|procura|ir para|ir pra|vai para|vai pra|va para|mostrar|mostra|entrar em|entra em|tela de|aba de|aba|ver)\s+/,'').replace(/^(a|o|as|os)\s+/,'');
   if(/gravar|grava/.test(f)&&/consulta/.test(f)){const b=QA('.pxGravBtn').find(x=>x.offsetParent);if(b){b.click();return 'Gravar Consulta'}return null}
   if(/^(inicio|comeco|home)$/.test(f)){const b=QA('button').find(x=>x.offsetParent&&/in[ií]cio/i.test(x.textContent));if(b){b.click();return 'Início'}}
   if(/^voltar$/.test(f)){history.back();return 'Voltar'}
+  /* atalhos sem nome */
+  if(/^(evolucao|evolucoes|prontuario|prontuarios)$/.test(f)){vaiPara('pacientes');setTimeout(()=>{const s=Q('#pcBusca');if(s){try{s.focus()}catch(e){}}},300);return 'Pacientes'}
+  if(/^(receituario|receituarios)$/.test(f)){vaiPara('receitas');return 'Prescrição'}
+  /* paciente por voz */
+  let m;
+  if((m=f.match(/^(?:paciente|pacientes)\s+(?:de\s+|da\s+|do\s+)?(.+)$/)))return comandoPaciente('pacientes',m[1],false,nomeFalado(fala,m[1]));
+  if((m=f.match(/^(?:receita|receitas|prescricao|prescricoes|receituario|receituarios|prescrever)\s+(?:(?:para|pra|de|da|do)\s+)?(?:paciente\s+|a paciente\s+|o paciente\s+)?(.+)$/)))return comandoPaciente('receitas',m[1],false,nomeFalado(fala,m[1]));
+  if((m=f.match(/^(?:evolucao|evolucoes|prontuario)\s+(?:(?:de|da|do|para|pra)\s+)?(?:paciente\s+)?(.+)$/)))return comandoPaciente('pacientes',m[1],true,nomeFalado(fala,m[1]));
+  if((m=f.match(/^exames?\s+(?:(?:de|da|do|para|pra)\s+)?(?:paciente\s+)?(.+)$/)))return comandoPaciente('exames',m[1],false,nomeFalado(fala,m[1]));
+  if((m=f.match(/^atestados?(?:\s+e\s+documentos)?\s+(?:(?:de|da|do|para|pra)\s+)?(?:paciente\s+)?(.+)$/)))return comandoPaciente('docs',m[1],false,nomeFalado(fala,m[1]));
   f=SIN[f]||f;
   const bts=QA('#pxLado [data-main]').filter(b=>!b.hidden);
   let melhor=null,nota=0;
@@ -2536,13 +2600,15 @@ function vozUi(){
   if(ia)ia.insertAdjacentElement('afterend',vozBtn);else lado.insertBefore(vozBtn,lado.firstChild);
   vozBtn.addEventListener('click',()=>{
     if(vozRec){try{vozRec.stop()}catch(e){}return}
+    try{window.pxVozCoord&&pxVozCoord.pega('comando')}catch(e){}
     const r=new SR();r.lang='pt-BR';r.continuous=false;r.interimResults=false;vozRec=r;vozBtn.textContent='🗣 Ouvindo…';
-    r.onresult=e=>{const t=e.results[0][0].transcript;const ok=comando(t);T(ok?'Abrindo '+ok:'Não entendi: '+t)};
-    r.onerror=e=>{if(e.error==='not-allowed')T('Libere o microfone para este site')};
-    r.onend=()=>{vozRec=null;vozBtn.textContent='🗣 Comando de Voz'};
+    r.onresult=e=>{const t=e.results[0][0].transcript;const ok=comando(t);if(ok&&typeof ok==='object'){if(ok.toast)T(ok.toast);return}T(ok?'Abrindo '+ok:'Não entendi: '+t)};
+    r.onerror=e=>{const m={'no-speech':'Não ouvi nada. Fale logo após tocar no botão.','audio-capture':'Microfone indisponível.','not-allowed':'Libere o microfone para este site.','service-not-allowed':'Libere o microfone para este site.','network':'Erro de conexão no reconhecimento de voz.'}[e.error];if(m)T(m)};
+    r.onend=()=>{vozRec=null;try{window.pxVozCoord&&pxVozCoord.solta('comando')}catch(e){}vozBtn.textContent='🗣 Comando de Voz'};
     try{r.start()}catch(e){vozRec=null;vozBtn.textContent='🗣 Comando de Voz'}
   });
 }
+try{window.pxVozCoord&&pxVozCoord.registra('comando',()=>{if(vozRec){try{vozRec.stop()}catch(e){}}})}catch(e){}
 window.pxComandoVoz=comando;
 /* no celular a barra lateral fica escondida: botão de voz flutuante em todas as telas */
 function vozFab(){if(!SR||Q('#pxVozFab'))return;const b=document.createElement('button');b.type='button';b.id='pxVozFab';b.textContent='🗣';b.setAttribute('aria-label','Comando de voz: diga o nome da tela');
@@ -2942,6 +3008,7 @@ function pacienteDo(campo){
     const hs=n.querySelectorAll('h1,h2,h3');
     for(const h of hs){const t=sem(h.textContent);const p=lista.find(x=>x.nome&&t.startsWith(sem(x.nome)));if(p)return p}
     const sel=n.querySelector&&n.querySelector('select.prPac');if(sel&&sel.value){const p=lista.find(x=>x.id===sel.value);if(p)return p}}
+  try{const api=window.pxApi;if(api&&api.pcSel&&campo.closest&&campo.closest('#pcDet')){const p=lista.find(x=>x.id===api.pcSel);if(p)return p}}catch(e){}
   return null}
 
 /* ---------- estilo ---------- */
@@ -2978,25 +3045,45 @@ async function registra(p,aceito){
 
 /* ---------- ditado ---------- */
 let rec=null,recBtn=null,recMsg='';
+/* GB-110 (21/12): a gravação da evolução continua até a pessoa tocar em Parar.
+   O navegador encerra o reconhecimento sozinho depois de alguns segundos de silêncio (ou com "no-speech"):
+   antes, isso parava a gravação e ainda trocava o aviso de erro por "Gravação parada". Agora ela religa sozinha,
+   e quando há erro de verdade o motivo fica na tela. */
+let quer=false,erroFatal='',reinicios=0,ultimoInicio=0,religarT=null,campoAtual=null;
 /* a tela pode ser redesenhada durante a gravação: sempre escreve no campo que está na tela */
 function vivo(campo){if(campo&&campo.isConnected)return campo;return [...document.querySelectorAll('textarea[data-px-evo-voz]')].find(t=>t.offsetParent&&t.placeholder===campo.placeholder)||campo}
-function marca(){document.querySelectorAll('.pxEvoVozB').forEach(b=>{b.classList.toggle('on',!!rec);b.textContent=rec?'⏹ Parar Gravação':'🎤 Gravar Evolução por Voz'});if(recMsg)document.querySelectorAll('.pxEvoVozN').forEach(n=>n.textContent=recMsg)}
-function para(){try{rec&&rec.stop()}catch(e){}}
-function comeca(campo,btn,nota){
-  const diz=m=>{recMsg=m;marca()};
-  try{rec=new SR()}catch(e){T('Gravação por voz indisponível neste navegador. Use o Chrome.');return}
-  rec.lang='pt-BR';rec.continuous=true;rec.interimResults=false;recBtn=btn;
-  
-  rec.onresult=ev=>{let t='';for(let i=ev.resultIndex;i<ev.results.length;i++)if(ev.results[i].isFinal)t+=ev.results[i][0].transcript;t=t.trim();if(!t)return;
+function marca(){document.querySelectorAll('.pxEvoVozB').forEach(b=>{b.classList.toggle('on',!!quer);b.textContent=quer?'⏹ Parar Gravação':'🎤 Gravar Evolução por Voz'});if(recMsg)document.querySelectorAll('.pxEvoVozN').forEach(n=>n.textContent=recMsg)}
+function diz(m){recMsg=m;marca()}
+function para(){quer=false;clearTimeout(religarT);try{rec&&rec.stop()}catch(e){}try{window.pxVozCoord&&pxVozCoord.solta('evolucao')}catch(e){}}
+const ERROS_FATAIS={'not-allowed':'O microfone está bloqueado. Toque no cadeado ao lado do endereço, libere o Microfone e tente de novo.',
+  'service-not-allowed':'O reconhecimento de voz está bloqueado neste navegador. Libere o microfone para este site (no iPhone: Ajustes > Safari/Chrome > Microfone) e tente de novo.',
+  'audio-capture':'O microfone está indisponível ou ocupado por outro app ou ligação. Feche a ligação ou o outro app que usa o microfone e tente de novo.',
+  'network':'Sem internet para transformar a fala em texto. Confira a conexão e toque de novo.',
+  'language-not-supported':'Este navegador não reconhece português. Use o Chrome ou o Safari atualizado.'};
+function liga(campo){
+  let r;try{r=new SR()}catch(e){quer=false;diz('Gravação por voz indisponível neste navegador. Use o Chrome.');T(recMsg);return}
+  rec=r;r.lang='pt-BR';r.continuous=true;r.interimResults=false;ultimoInicio=Date.now();
+  r.onresult=ev=>{let t='';for(let i=ev.resultIndex;i<ev.results.length;i++)if(ev.results[i].isFinal)t+=ev.results[i][0].transcript;t=t.trim();if(!t)return;
+    reinicios=0;
     const el=vivo(campo);const v=el.value;el.value=v+(v&&!/\s$/.test(v)?' ':'')+t;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))};
-  rec.onerror=ev=>{const m={'not-allowed':'O microfone está bloqueado. Toque no cadeado ao lado do endereço, libere o Microfone e tente de novo.','service-not-allowed':'O microfone está bloqueado. Toque no cadeado ao lado do endereço, libere o Microfone e tente de novo.','no-speech':'Não ouvi nada. Toque de novo e fale perto do microfone.','audio-capture':'Nenhum microfone encontrado neste aparelho.','network':'Sem internet para transformar a fala em texto. Confira a conexão.'}[ev.error];if(m){diz(m);T(m)}};
-  rec.onend=()=>{rec=null;recBtn=null;recMsg='Gravação parada. Confira o texto e toque em Salvar Evolução.';marca();T(recMsg)};
+  r.onerror=ev=>{const e=ev&&ev.error;if(e==='no-speech'||e==='aborted')return;const m=ERROS_FATAIS[e]||('A gravação parou por um erro do reconhecimento de voz ('+(e||'desconhecido')+'). Toque de novo.');erroFatal=m;diz(m);T(m)};
+  r.onstart=()=>{if(quer)diz('Gravando. Fale normalmente; o texto entra no campo abaixo.')};
+  r.onend=()=>{if(rec===r)rec=null;
+    if(erroFatal){quer=false;recBtn=null;try{window.pxVozCoord&&pxVozCoord.solta('evolucao')}catch(e){}marca();return}
+    if(!quer){recBtn=null;if(!/pausada/.test(recMsg))recMsg='Gravação parada. Confira o texto e toque em Salvar Evolução.';marca();T(recMsg);try{window.pxVozCoord&&pxVozCoord.solta('evolucao')}catch(e){}return}
+    /* terminou sozinho (silêncio): religa enquanto a pessoa não tocar em Parar */
+    if(Date.now()-ultimoInicio<1500)reinicios++;else reinicios=0;
+    if(reinicios>6){quer=false;const m='O microfone parou de responder. Feche outros apps ou ligações que usem o microfone, recarregue a página e tente de novo.';diz(m);T(m);return}
+    religarT=setTimeout(()=>{if(quer&&!rec)liga(campoAtual||campo)},reinicios?500:150)};
+  try{r.start();marca()}catch(e){rec=null;if(quer&&reinicios<6){reinicios++;religarT=setTimeout(()=>{if(quer&&!rec)liga(campo)},500)}else{quer=false;diz('Não consegui ligar o microfone. Toque de novo.');T(recMsg)}}}
+function comeca(campo,btn,nota){
+  try{window.pxVozCoord&&pxVozCoord.pega('evolucao')}catch(e){}
+  quer=true;erroFatal='';reinicios=0;recBtn=btn;campoAtual=campo;
   diz('Ligando o microfone... Se o navegador perguntar, toque em Permitir.');
-  rec.onstart=()=>diz('Gravando. Fale normalmente; o texto entra no campo abaixo.');
-  try{rec.start();marca()}catch(e){rec=null;diz('Não consegui ligar o microfone. Toque de novo.')}}
-
+  liga(campo)}
+try{window.pxVozCoord&&pxVozCoord.registra('evolucao',()=>{if(quer||rec){para();recMsg='Gravação da evolução pausada porque outro recurso de voz foi ligado.';marca()}})}catch(e){}
 async function clique(campo,btn,nota){
-  if(rec){para();return}
+  if(quer||rec){para();return}
   if(dlg&&dlg.open)return;
   if(!SR){T('Gravação por voz indisponível neste navegador. Use o Chrome.');return}
   ouvir();const p=pacienteDo(campo);if(!p){T('Abra o paciente primeiro.');return}
