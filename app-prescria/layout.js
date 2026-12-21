@@ -754,8 +754,8 @@ const css=document.createElement('style');css.id='pxV5css';css.textContent=`
 #pxRxBar button:hover{background:#f6efe6}
 #pxRxBar button.pxConf{background:#8b6a4f;color:#fff;border-color:#8b6a4f}
 /* Controle Especial: sem espaço vazio, quadros no padrão da marca */
-.sheet:has(.boxes){aspect-ratio:auto!important;min-height:0!important}
-.sheet:has(.boxes) .foot{margin-top:34px!important}
+.sheet:has(.boxes){aspect-ratio:210/297!important;min-height:0!important}
+.sheet:has(.boxes) .foot{margin-top:auto!important}
 .sheet .boxes{gap:12px!important;margin-top:18px!important;font-size:11px!important;color:#6b4c3b!important}
 .sheet .boxes div{border:1px solid #d3c1a3!important;border-radius:8px!important;background:#fbf8f3!important;padding:10px 12px!important;min-height:0!important;line-height:2!important;color:#6b4c3b!important}
 .sheet .boxes b{color:#8b6a4f!important;letter-spacing:.08em!important;font-size:10px!important;font-weight:600!important;border-bottom:1px solid #e6d9c6;padding-bottom:4px;margin-bottom:4px!important}
