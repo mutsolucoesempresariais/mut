@@ -104,6 +104,14 @@ table.orc tfoot td{font-weight:700;border-bottom:0;font-size:17px}
 table.orc tfoot td.n{color:var(--gold)}
 .edit-orc input{padding:8px;font-size:15px}
 .orc-grid{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,1fr) minmax(0,1.4fr) auto;gap:6px;align-items:center;margin-top:6px}
+.orcNTot{margin-top:14px;padding:12px 14px;border:1px solid var(--line);border-left:3px solid var(--gold);border-radius:12px;background:var(--bg)}
+.orcNTot .orcNTotL{margin:10px 0 0;font-size:16px;color:var(--brown)}
+.orcNTot .orcNTotL b{font-size:19px}
+.orcNSub{color:var(--brown)}
+button.orcNFechou{background:transparent;border:1px solid #6b9a52;color:#4f7a3a;font-weight:600;padding:4px 10px;min-height:0}
+button.orcNFechou:hover{background:rgba(107,154,82,.12)}
+.orc-grid.orcN5{grid-template-columns:minmax(0,3fr) minmax(0,.8fr) minmax(0,1.3fr) minmax(0,1.2fr) auto}
+@media(max-width:560px){.orc-grid.orcN5{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) auto}.orc-grid.orcN5>:first-child{grid-column:1/-1}}
 @media(prefers-reduced-motion:no-preference){button{transition:filter .15s}button:hover{filter:brightness(.95)}}
 /* v3: pacientes, exames, documentos */
 .pbar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;padding:12px 16px}
@@ -713,14 +721,14 @@ h3.agdia{margin:0 0 6px;font-size:16px}
   <div class="row" style="margin-top:12px"><button type="button" id="iaFechar">Fechar</button></div>
 </dialog>
 <script type="text/plain" id="logosrc"></script>
-<script src="jspdf.umd.min.js?v=20261221c"></script>
-<script src="config.js?v=20261221c"></script>
-<script src="supabase.js?v=20261221c"></script>
-<script src="px.js?v=20261221c"></script>
-<script src="forge.min.js?v=20261221c"></script>
-<script src="birdid.js?v=20261221c"></script>
-<script src="layout.js?v=20261221c"></script>
-<script src="ia.js?v=20261221c"></script>
+<script src="jspdf.umd.min.js?v=20261221d"></script>
+<script src="config.js?v=20261221d"></script>
+<script src="supabase.js?v=20261221d"></script>
+<script src="px.js?v=20261221d"></script>
+<script src="forge.min.js?v=20261221d"></script>
+<script src="birdid.js?v=20261221d"></script>
+<script src="layout.js?v=20261221d"></script>
+<script src="ia.js?v=20261221d"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -2154,12 +2162,31 @@ const ORCN_PAG=['Pix','Cartão de Crédito','Cartão de Débito','Dinheiro','Tra
 const ORCN_ST=['Aberto','Fechado','Cancelado'];
 const orcNovoEmCurso=new Set();
 function orcNovoOuvir(){if(!db)return;try{db.collection('orcamentos').onSnapshot(s=>{orcNovos=s.docs.map(d=>({id:d.id,...JSON.parse(JSON.stringify(d.data()))})).sort((a,b)=>(b.criado||0)-(a.criado||0));drawOrcNovos()},()=>{})}catch(e){}}
-function orcNItemRow(i){return `<div class="orc-grid" data-orni><input aria-label="Item" value="${esc(i.nome||'')}" data-f="nome" placeholder="Ex.: Consulta, Aplicação"><input aria-label="Quantidade ou aplicações" inputmode="numeric" value="${esc(i.qtd??1)}" data-f="qtd"><input aria-label="Valor" inputmode="decimal" value="${esc(i.cortesia?'0':(i.valor??''))}" data-f="valor"><span class="row" style="gap:4px;flex-wrap:nowrap"><label style="margin:0;display:flex;gap:4px;align-items:center;font-size:12px"><input type="checkbox" data-f="cortesia" ${i.cortesia?'checked':''} style="width:auto">cortesia</label><button type="button" class="sm" data-orcnrm aria-label="Tirar item">×</button></span></div>`}
-function orcNLerItens(){return [...document.querySelectorAll('#orcNItens [data-orni]')].map(r=>{const g=f=>r.querySelector(`[data-f="${f}"]`);return {nome:g('nome').value.trim(),qtd:Number(g('qtd').value)||1,valor:Math.round(ctrNum(g('valor').value)*100)/100,cortesia:g('cortesia').checked}}).filter(i=>i.nome)}
-function orcNSoma(){const itens=orcNLerItens(),soma=Math.round(itens.reduce((t,i)=>t+(i.cortesia?0:Number(i.valor)||0),0)*100)/100;const v=$('#orcNValor'),sp=$('#orcNSoma');
-  if(!v)return;if(itens.length&&soma>0){v.value=soma.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});v.readOnly=true;if(sp)sp.textContent='Soma dos itens: '+ctrBRL(soma)}else{v.readOnly=false;if(sp)sp.textContent=''}}
-document.addEventListener('input',e=>{if(e.target.closest&&e.target.closest('#orcNItens'))orcNSoma()});
+/* Tabela de preços dos itens do orçamento: começa com os valores da Dra. Fernanda e lembra todo preço digitado (config/orcPrecos) */
+const ORCN_CAT0={'Tirzepatida 2,5 mg (dose)':70,'Aplicação de vitamina':190,'Aplicação de testosterona':200,'Implante hormonal feminino':7500,'Implante hormonal masculino':9500};
+let orcPrecos=null;
+function orcPrecosCarregar(){if(orcPrecos)return;try{orcPrecos=JSON.parse(localStorage.getItem('mutOrcPrecos')||'null')}catch(e){}if(!orcPrecos)orcPrecos={...ORCN_CAT0};
+  try{if(db)db.doc('config/orcPrecos').get().then(d=>{const x=d&&(typeof d.data==='function'?d.data():d);if(x&&x.lista){orcPrecos={...orcPrecos,...x.lista};try{localStorage.setItem('mutOrcPrecos',JSON.stringify(orcPrecos))}catch(e){}orcNDl()}}).catch(()=>{})}catch(e){}}
+function orcPrecoDe(nome){orcPrecosCarregar();const k=norm(nome);const e=Object.keys(orcPrecos).find(n=>norm(n)===k);return e?orcPrecos[e]:null}
+function orcPrecosAprender(itens){orcPrecosCarregar();let mud=false;itens.forEach(i=>{if(!i.nome||i.cortesia||!(i.vu>0))return;const e=Object.keys(orcPrecos).find(n=>norm(n)===norm(i.nome))||i.nome;if(orcPrecos[e]!==i.vu){orcPrecos[e]=i.vu;mud=true}});
+  if(!mud)return;try{localStorage.setItem('mutOrcPrecos',JSON.stringify(orcPrecos))}catch(e){}try{if(db)db.doc('config/orcPrecos').set({lista:orcPrecos,atualizado:Date.now()}).catch(()=>{})}catch(e){}orcNDl()}
+function orcNDl(){orcPrecosCarregar();let d=document.getElementById('dlOrcItens');if(!d){d=document.createElement('datalist');d.id='dlOrcItens';document.body.appendChild(d)}
+  d.innerHTML=Object.keys(orcPrecos).sort((a,b)=>a.localeCompare(b,'pt')).map(n=>`<option value="${esc(n)}">${esc(ctrBRL(orcPrecos[n])||'')}</option>`).join('')}
+/* no orçamento do paciente, remédio de emagrecimento sai como Protocolo injetável semanal */
+function orcNomePac(n){return /tirzepatid|semaglutid|monjaro|mounjaro|ozempic|wegovy|liraglutid|saxenda|glp/i.test(String(n||''))?'Protocolo injetável semanal':n}
+function orcNUnit(i){if(i.vu!=null&&i.vu!=='')return i.vu;const v=Number(i.valor),q=Number(i.qtd)||1;return (i.valor===''||i.valor==null)?'':String(Math.round(v/q*100)/100).replace('.',',')}
+function orcNItemRow(i){return `<div class="orc-grid orcN5" data-orni><input aria-label="Item" list="dlOrcItens" autocomplete="off" value="${esc(i.nome||'')}" data-f="nome" placeholder="Escolha ou digite o item"><input aria-label="Quantidade" inputmode="numeric" value="${esc(i.qtd??1)}" data-f="qtd"><input aria-label="Valor de cada" inputmode="decimal" placeholder="Ex.: 400,00" value="${esc(i.cortesia?'0':orcNUnit(i))}" data-f="vu"><b class="orcNSub" data-sub style="text-align:right;white-space:nowrap;font-size:14px"></b><span class="row" style="gap:4px;flex-wrap:nowrap"><label style="margin:0;display:flex;gap:4px;align-items:center;font-size:12px"><input type="checkbox" data-f="cortesia" ${i.cortesia?'checked':''} style="width:auto">cortesia</label><button type="button" class="sm" data-orcnrm aria-label="Tirar item">×</button></span></div>`}
+function orcNLerItens(){return [...document.querySelectorAll('#orcNItens [data-orni]')].map(r=>{const g=f=>r.querySelector(`[data-f="${f}"]`);const qtd=Number(String(g('qtd').value).replace(',','.'))||1,vu=Math.round(ctrNum(g('vu').value)*100)/100;return {nome:g('nome').value.trim(),qtd,vu,valor:Math.round(qtd*vu*100)/100,cortesia:g('cortesia').checked}}).filter(i=>i.nome)}
+function orcNSoma(){
+  document.querySelectorAll('#orcNItens [data-orni]').forEach(r=>{const g=f=>r.querySelector(`[data-f="${f}"]`),q=Number(String(g('qtd').value).replace(',','.'))||1,vu=ctrNum(g('vu').value),sub=r.querySelector('[data-sub]');if(sub)sub.textContent=g('cortesia').checked?'Cortesia':(vu?ctrBRL(Math.round(q*vu*100)/100):'')});
+  const itens=orcNLerItens(),soma=Math.round(itens.reduce((t,i)=>t+(i.cortesia?0:Number(i.valor)||0),0)*100)/100;const v=$('#orcNValor'),sp=$('#orcNSoma');
+  if(!v)return;const N=Math.max(1,Math.round(Number(($('#orcNParc')||{}).value)||1));
+  if(itens.length&&soma>0){v.value=soma.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});v.readOnly=true;if(sp)sp.innerHTML='<b>Total: '+esc(ctrBRL(soma))+'</b>'+(N>1?' · '+N+'x de '+esc(ctrBRL(Math.round(soma/N*100)/100)):'')}else{v.readOnly=false;if(sp)sp.textContent=''}}
+document.addEventListener('input',e=>{if(e.target.closest&&(e.target.closest('#orcNItens')||e.target.id==='orcNParc'))orcNSoma()});
 document.addEventListener('change',e=>{if(e.target.closest&&e.target.closest('#orcNItens'))orcNSoma()});
+document.addEventListener('input',e=>{const t=e.target;if(!t||!t.matches||!t.matches('#orcNItens [data-f="nome"]'))return;const r=t.closest('[data-orni]'),vu=r&&r.querySelector('[data-f="vu"]');const pr=orcPrecoDe(t.value);
+  if(vu&&pr!=null&&(!vu.value.trim()||vu.dataset.auto==='1')){vu.value=String(pr).replace('.',',');vu.dataset.auto='1';orcNSoma()}},true);
+document.addEventListener('input',e=>{const t=e.target;if(t&&t.matches&&t.matches('#orcNItens [data-f="vu"]'))t.dataset.auto='0'},true);
 /* Proposta em PDF (A4, paleta bege/marrom/dourado) — dados do médico sempre da conta logada (marca / consultório) */
 function orcPropostaDeNovo(o){const pl=o.planoId?planos.find(p=>p.id===o.planoId):planos.find(p=>norm(p.nome)===norm(o.paciente||''));
   let itens=(o.itens||[]).filter(i=>i.nome);if(!itens.length&&pl&&(pl.orcamento?.itens||[]).length)itens=pl.orcamento.itens;
@@ -2206,11 +2233,11 @@ function orcPropostaPdf(d){
     if(rodape){quebra(10);doc.setFillColor(...TOTAL);doc.rect(m,y,tw,9,'F');doc.setDrawColor(...OURO);doc.setLineWidth(0.3);doc.line(m,y,W-m,y);doc.setFont('helvetica','bold');doc.setFontSize(10.5);doc.setTextColor(...MARROM);doc.text(rodape[0],m+3,y+6);doc.text(rodape[1],W-m-3,y+6,{align:'right'});doc.setFont('helvetica','normal');y+=9}
     y+=7};
   const desc=[d.descricao,(!d.descricao&&d.planoTxt&&d.planoTxt!==d.plano)?d.planoTxt:''].filter(Boolean).join('\n');
-  const itensDesc=(d.itens||[]).map(i=>'• '+i.nome+(Number(i.qtd)>1?' ('+i.qtd+' aplicações)':'')+(i.cortesia?' — cortesia':'')).join('\n');
+  const itensDesc=(d.itens||[]).map(i=>'• '+orcNomePac(i.nome)+(Number(i.qtd)>1?' ('+i.qtd+' aplicações)':'')+(i.cortesia?' — cortesia':'')).join('\n');
   titulo('Acompanhamento');paragrafo([desc,itensDesc].filter(Boolean).join('\n')||d.plano||'Acompanhamento personalizado.');
   if(d.sessoes&&d.sessoes.length){titulo('Cronograma');tabela([{t:'Visita',w:70},{t:'Data',w:54},{t:'Aplicações',w:50}],d.sessoes.map((s,i)=>[s.nome||('Visita '+(i+1)),s.data?fmtData(s.data)+(s.hora?' '+s.hora:''):'A combinar',(s.itens||[]).join(', ')||'—']))}
   titulo('Investimento');
-  const linhas=(d.itens||[]).map(i=>[i.nome,String(i.qtd??1),i.cortesia?'Cortesia':(ctrBRL(Number(i.valor)||0)||'R$ 0,00')]);
+  const linhas=(d.itens||[]).map(i=>[orcNomePac(i.nome),String(i.qtd??1),i.cortesia?'Cortesia':(ctrBRL(Number(i.valor)||0)||'R$ 0,00')]);
   tabela([{t:'Item',w:104},{t:'Qtd. / Aplicações',w:36},{t:'Valor',w:34,a:'right'}],linhas,['Total',ctrBRL(d.total)||'R$ 0,00']);
   const N=d.parcelas||1;
   if(N>1||d.pagamento){doc.setFontSize(10);doc.setTextColor(...TINTA);quebra(7);doc.text('Pagamento: '+[N>1?N+'x de '+(ctrBRL(Math.round(d.total/N*100)/100)||''):'à vista',d.pagamento].filter(Boolean).join(' · '),m,y);y+=8}
@@ -2249,24 +2276,26 @@ function orcNovoForm(){const o=orcNovoEdit;if(!o)return '';
   return `<section class="card box" id="orcNovoForm"><h3 style="margin-top:0">${o.id?'Editar Orçamento':'Novo Orçamento'}</h3>
   <div class="two"><div><label for="orcNPac">Paciente</label><input id="orcNPac" list="dlPac" autocomplete="off" placeholder="Busque na lista ou digite um nome novo" value="${esc(o.paciente||'')}"></div>
   <div><label for="orcNPlano">Plano ou Serviço</label><input id="orcNPlano" placeholder="Ex.: Protocolo 3 meses, Implante" value="${esc(o.plano||'')}"></div>
-  <div><label for="orcNValor">Valor Total (R$)</label><input id="orcNValor" inputmode="decimal" placeholder="Ex.: 6.000,00" value="${esc(o.valor||'')}"${(o.itens||[]).some(i=>i.nome)?' readonly title="Somado pelos itens abaixo"':''}></div>
+  <div><label for="orcNIni">Data de Início</label><input id="orcNIni" type="date" value="${esc(o.inicio||hoje())}"></div></div>
+  <label>Itens (lance cada item com a quantidade e o valor de cada; o sistema soma o Valor Total)</label>
+  <div class="orc-grid orcN5" style="font-size:12px;color:var(--mut)"><span>Item</span><span>Qtd.</span><span>Valor de cada (R$)</span><span>Subtotal</span><span></span></div>
+  <div id="orcNItens">${((o.itens&&o.itens.length)?o.itens:[{nome:'',qtd:1,valor:''}]).map(orcNItemRow).join('')}</div>
+  <div class="row" style="margin-top:8px;align-items:center"><button type="button" class="sm" data-orcnadditem>+ Item</button></div>
+  <div class="orcNTot"><div class="two">
+  <div><label for="orcNValor">Valor Total (R$)</label><input id="orcNValor" inputmode="decimal" placeholder="Ex.: 6.000,00" value="${esc(o.valor||'')}"${(o.itens||[]).some(i=>i.nome)?' readonly title="Somado pelos itens acima"':''}></div>
   <div><label for="orcNParc">Número de Parcelas</label><input id="orcNParc" type="number" min="1" step="1" inputmode="numeric" value="${esc(o.parcelas||'1')}"></div>
   <div><label for="orcNPag">Forma de Pagamento</label><select id="orcNPag"><option value="">Escolha…</option>${ORCN_PAG.map(x=>`<option${o.pagamento===x?' selected':''}>${x}</option>`).join('')}</select></div>
-  <div><label for="orcNIni">Data de Início</label><input id="orcNIni" type="date" value="${esc(o.inicio||hoje())}"></div></div>
-  <label>Itens (opcional: 1 ou mais itens somam o Valor Total automaticamente)</label>
-  <div class="orc-grid" style="font-size:12px;color:var(--mut)"><span>Item</span><span>Qtd. / Aplicações</span><span>Valor (R$)</span><span></span></div>
-  <div id="orcNItens">${((o.itens&&o.itens.length)?o.itens:[{nome:'',qtd:1,valor:''}]).map(orcNItemRow).join('')}</div>
-  <div class="row" style="margin-top:8px;align-items:center"><button type="button" class="sm" data-orcnadditem>+ Item</button><span class="note" id="orcNSoma" style="margin:0"></span></div>
+  </div><p class="orcNTotL" id="orcNSoma"></p></div>
   <label for="orcNDesc">Acompanhamento / Descrição (aparece na proposta em PDF)</label><textarea id="orcNDesc" style="min-height:70px" placeholder="Ex.: Consultas médicas, bioimpedância, aplicações e suporte remoto">${esc(o.descricao||'')}</textarea>
   <label for="orcNObs">Condições / Observações</label><textarea id="orcNObs" style="min-height:80px" placeholder="Ex.: Cortesia de avaliação de bioimpedância. Pagamento via Pix ou cartão.">${esc(o.obs||'')}</textarea>
   <div class="row" style="margin-top:12px;justify-content:flex-end"><button type="button" data-orcncancela>Cancelar</button><button type="button" class="pri" data-orcnsalva>Salvar Orçamento</button></div></section>`}
 function drawOrcNovos(){const box=$('#orcNovoBox'),lst=$('#orcListaNova');if(!box||!lst)return;
-  if(!box.contains(document.activeElement))box.innerHTML=orcNovoForm();
+  if(!box.contains(document.activeElement)){box.innerHTML=orcNovoForm();if(orcNovoEdit){orcNDl();setTimeout(orcNSoma,0)}}
   if(lst.contains(document.activeElement)&&document.activeElement.matches('select'))return;
   lst.innerHTML=`<section class="card"><h3 style="margin-top:0">Orçamentos lançados</h3>${orcNovos.length?`<ul class="hist">${orcNovos.map(o=>{const N=Math.max(1,Math.round(Number(o.parcelas)||1)),tot=ctrNum(o.valor),st=o.status||'Aberto';
     return `<li><div style="min-width:0"><b>${esc(o.paciente||'Sem paciente')}</b><small>${esc(o.plano||'Orçamento')} · ${esc(ctrBRL(tot)||'R$ 0,00')}${N>1?' em '+N+'x de '+esc(ctrBRL(Math.round(tot/N*100)/100)):''}${o.pagamento?' · '+esc(o.pagamento):''} · início ${esc(fmtData(o.inicio||''))}</small>${o.obs?`<small>${esc(o.obs)}</small>`:''}
     <div class="row" style="gap:4px;margin-top:6px" role="group" aria-label="Status do orçamento">${ORCN_ST.map(x=>`<button type="button" class="chip sm" data-orcnst="${esc(o.id)}|${x}" aria-pressed="${String(st===x)}">${x}</button>`).join('')}</div></div>
-    <div class="row" style="gap:6px">${st==='Fechado'?(o.finLancado?`<button class="sm" disabled aria-disabled="true" title="Parcelas já lançadas no Financeiro">No Financeiro ✓</button>`:`<button class="sm pri" data-orcnfin="${esc(o.id)}">Lançar no Financeiro</button>`):(o.finLancado?`<button class="sm" disabled aria-disabled="true">No Financeiro ✓</button>`:'')}<button class="sm" data-orcnpdf="${esc(o.id)}">Gerar PDF / Proposta</button><button class="sm" data-orcnzap="${esc(o.id)}">Enviar no WhatsApp</button><button class="sm" data-orcnedit="${esc(o.id)}">Editar</button><button class="sm" data-orcndel="${esc(o.id)}">${orcNovoDel===o.id?'Confirmar Exclusão':'Excluir'}</button></div></li>`}).join('')}</ul>`:'<p class="empty" style="margin:0">Nenhum orçamento ainda. Toque em “+ Novo Orçamento” para criar o primeiro.</p>'}</section>`}
+    <div class="row" style="gap:6px">${st==='Aberto'&&!o.finLancado?`<button type="button" class="sm orcNFechou" data-orcnfechou="${esc(o.id)}" title="Paciente fechou: marca como fechado e lança no Financeiro" aria-label="Paciente fechou: lançar no Financeiro">✓ Fechou</button>`:''}${st==='Fechado'?(o.finLancado?`<button class="sm" disabled aria-disabled="true" title="Parcelas já lançadas no Financeiro">No Financeiro ✓</button>`:`<button class="sm pri" data-orcnfin="${esc(o.id)}">Lançar no Financeiro</button>`):(o.finLancado?`<button class="sm" disabled aria-disabled="true">No Financeiro ✓</button>`:'')}<button class="sm" data-orcnpdf="${esc(o.id)}">Gerar PDF / Proposta</button><button class="sm" data-orcnzap="${esc(o.id)}">Enviar no WhatsApp</button><button class="sm" data-orcnedit="${esc(o.id)}">Editar</button><button class="sm" data-orcndel="${esc(o.id)}">${orcNovoDel===o.id?'Confirmar Exclusão':'Excluir'}</button></div></li>`}).join('')}</ul>`:'<p class="empty" style="margin:0">Nenhum orçamento ainda. Toque em “+ Novo Orçamento” para criar o primeiro.</p>'}</section>`}
 async function orcNovoLancarFin(o){
   if(!o)return false;
   if(o.finLancado){toast('Este orçamento já está no Financeiro');return true}
@@ -2289,7 +2318,7 @@ async function orcNovoLancarFin(o){
   finally{orcNovoEmCurso.delete(o.id)}
 }
 function orcNovoUi(){if(orcNovoUiFeito)return;orcNovoUiFeito=true;
-  const bt=$('#orcNovoBtn');if(bt)bt.addEventListener('click',()=>{orcNovoEdit={paciente:'',plano:'',valor:'',parcelas:'1',pagamento:'',inicio:hoje(),obs:''};const b=$('#orcNovoBox');if(b)b.innerHTML=orcNovoForm();setTimeout(()=>$('#orcNPac')?.focus(),50)});
+  const bt=$('#orcNovoBtn');if(bt)bt.addEventListener('click',()=>{orcNovoEdit={paciente:'',plano:'',valor:'',parcelas:'1',pagamento:'',inicio:hoje(),obs:''};const b=$('#orcNovoBox');if(b)b.innerHTML=orcNovoForm();orcNDl();setTimeout(()=>$('#orcNPac')?.focus(),50)});
   document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('button');if(!t)return;const d=t.dataset||{};
     if(t.id==='orcNovoBtn')return;
     if(d.orcncancela!==undefined){orcNovoEdit=null;drawOrcNovos();return}
@@ -2300,14 +2329,17 @@ function orcNovoUi(){if(orcNovoUiFeito)return;orcNovoUiFeito=true;
       const pac=pacientes.find(x=>norm(x.nome)===norm(paciente));
       const ant=orcNovoEdit&&orcNovoEdit.id?orcNovos.find(x=>x.id===orcNovoEdit.id)||orcNovoEdit:{};
       const id=(orcNovoEdit&&orcNovoEdit.id)||('o'+Date.now().toString(36));
-      const itens=orcNLerItens();let valorF=valor;const soma=itens.reduce((t,i)=>t+(i.cortesia?0:Number(i.valor)||0),0);if(itens.length&&soma>0)valorF=String(Math.round(soma*100)/100).replace('.',',');
+      const itens=orcNLerItens();orcPrecosAprender(itens);let valorF=valor;const soma=itens.reduce((t,i)=>t+(i.cortesia?0:Number(i.valor)||0),0);if(itens.length&&soma>0)valorF=String(Math.round(soma*100)/100).replace('.',',');
       if(!(ctrNum(valorF)>0)){toast('Confira o valor total');return}
       const descricao=g('orcNDesc');
       const doc={...JSON.parse(JSON.stringify(ant)),paciente:pac?pac.nome:paciente,pacId:pac?pac.id:(ant.pacId||''),plano,valor:valorF,itens,descricao,parcelas:String(parcelas),pagamento,inicio,obs,status:ant.status||'Aberto',criado:ant.criado||Date.now(),atualizado:Date.now()};delete doc.id;
       try{await db.doc('orcamentos/'+id).set(doc);const i=orcNovos.findIndex(x=>x.id===id);if(i>=0)orcNovos[i]={id,...doc};else orcNovos.unshift({id,...doc});orcNovoEdit=null;drawOrcNovos();toast('Orçamento salvo')}catch{toast('Não consegui salvar o orçamento. Tente de novo.')}return}
+    if(d.orcnfechou){const o=orcNovos.find(x=>x.id===d.orcnfechou);if(!o||o.finLancado||orcNovoEmCurso.has(o.id))return;if(!(ctrNum(o.valor)>0)){toast('Confira o valor do orçamento antes de lançar no Financeiro');return}
+      try{await db.doc('orcamentos/'+o.id).set({...JSON.parse(JSON.stringify(o)),status:'Fechado',atualizado:Date.now()});o.status='Fechado'}catch{toast('Não consegui marcar como fechado. Tente de novo.');return}
+      await orcNovoLancarFin(o);drawOrcNovos();return}
     if(d.orcnst){const [id,st]=d.orcnst.split('|');const o=orcNovos.find(x=>x.id===id);if(!o||!ORCN_ST.includes(st))return;if((o.status||'Aberto')===st)return;
       try{await db.doc('orcamentos/'+id).set({...JSON.parse(JSON.stringify(o)),status:st,atualizado:Date.now()});o.status=st;drawOrcNovos();toast('Orçamento marcado como '+st)}catch{toast('Não consegui mudar o status. Tente de novo.')}return}
-    if(d.orcnedit){const o=orcNovos.find(x=>x.id===d.orcnedit);if(!o)return;orcNovoEdit={...o};const b=$('#orcNovoBox');if(b){b.innerHTML=orcNovoForm();try{b.scrollIntoView({block:'start',behavior:'smooth'})}catch(x){}}return}
+    if(d.orcnedit){const o=orcNovos.find(x=>x.id===d.orcnedit);if(!o)return;orcNovoEdit={...o};const b=$('#orcNovoBox');if(b){b.innerHTML=orcNovoForm();orcNDl();setTimeout(orcNSoma,0);try{b.scrollIntoView({block:'start',behavior:'smooth'})}catch(x){}}return}
     if(d.orcndel){const o=orcNovos.find(x=>x.id===d.orcndel);if(!o)return;if(orcNovoDel!==o.id){orcNovoDel=o.id;drawOrcNovos();setTimeout(()=>{if(orcNovoDel===o.id){orcNovoDel=null;drawOrcNovos()}},4000);return}
       orcNovoDel=null;try{await db.doc('orcamentos/'+o.id).delete();orcNovos=orcNovos.filter(x=>x.id!==o.id);if(orcNovoEdit&&orcNovoEdit.id===o.id)orcNovoEdit=null;drawOrcNovos();toast('Orçamento excluído')}catch{toast('Não consegui excluir. Tente de novo.')}return}
     if(d.orcnpdf){const o=orcNovos.find(x=>x.id===d.orcnpdf);if(o)await orcPropostaBaixar(orcPropostaDeNovo(o));return}
@@ -2685,8 +2717,8 @@ try{new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData'){co
 tcAll(document.body);
 
 </script>
-<script src="meds.js?v=20261221c"></script>
-<script src="esp.js?v=20261221c"></script>
+<script src="meds.js?v=20261221d"></script>
+<script src="esp.js?v=20261221d"></script>
 <style id="pxA4Ctrl">
 /* Receita de Controle Especial: folha em proporção A4 na tela, assinatura e quadros no rodapé (vence a regra antiga do layout.js) */
 .sheet.sheet:has(.boxes){aspect-ratio:210/297!important;min-height:auto!important;display:flex!important;flex-direction:column!important}
