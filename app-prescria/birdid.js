@@ -9,6 +9,13 @@ const SESS='pxBirdIdSessao',CPFK='pxBirdIdCpf',SUBK='pxBirdIdSub',METK='mutAssMe
 const TAM=16384; // bytes reservados para a assinatura CMS (32768 dígitos hex)
 
 let sessA1=null; // mantido SOMENTE em memória RAM durante a aba aberta (nunca em localStorage/sessionStorage)
+/* A1 guardado neste aparelho (IndexedDB): só o arquivo .pfx/.p12, que já é protegido pela senha. A senha nunca é guardada. */
+let a1Guardado=null; // {nome,buf} lido do aparelho
+function idbA1(modo,fn){return new Promise((ok,er)=>{try{const r=indexedDB.open('mutA1',1);r.onupgradeneeded=()=>r.result.createObjectStore('a1');r.onerror=()=>er(r.error);
+  r.onsuccess=()=>{const db=r.result,tx=db.transaction('a1',modo),st=tx.objectStore('a1');let v;const q=fn(st);if(q)q.onsuccess=()=>{v=q.result};tx.oncomplete=()=>{db.close();ok(v)};tx.onerror=()=>{db.close();er(tx.error)}}}catch(e){er(e)}})}
+function a1Ler(){return idbA1('readonly',st=>st.get('pfx')).then(v=>{a1Guardado=v&&v.buf?v:null;return a1Guardado}).catch(()=>null)}
+function a1Guardar(nome,buf){a1Guardado={nome,buf};return idbA1('readwrite',st=>st.put({nome,buf},'pfx')).catch(()=>{})}
+function a1Esquecer(){a1Guardado=null;return idbA1('readwrite',st=>st.delete('pfx')).catch(()=>{})}
 let vidaasHandler=null; // gancho limpo para futura ativação direta da API VIDaaS
 
 /* ---------- utilidades de bytes ---------- */
@@ -488,11 +495,17 @@ function abrirModalEscolha(opcoes){
         (sessA1.expirado?'<div class="warn">Este certificado está vencido. Troque por um certificado A1 válido antes de assinar.</div>':'')+
         (sessA1.aindaNaoValido?'<div class="warn">Este certificado ainda não entrou em vigência.</div>':'')+
         '<div style="margin-top:8px;display:flex;justify-content:flex-end"><button type="button" class="sm" id="pxbTrocarA1">Trocar / Remover certificado</button></div>')
+      :(a1Guardado?('<div class="certCard"><b>Certificado guardado neste aparelho</b><br>'+esc(a1Guardado.nome||'Certificado A1')+'</div>'+
+        '<label for="pxbPass">Senha do certificado</label>'+
+        '<input type="password" id="pxbPass" autocomplete="off" placeholder="Digite a senha do seu A1">'+
+        '<div style="margin-top:8px;display:flex;justify-content:flex-end"><button type="button" class="sm" id="pxbEsqA1">Trocar ou tirar o arquivo</button></div>'+
+        '<p class="tip">A senha não fica guardada: você digita a cada vez que abre o sistema.</p>')
       :('<label for="pxbFile" style="margin-top:0">Arquivo do certificado (.pfx ou .p12)</label>'+
         '<input type="file" id="pxbFile" accept=".pfx,.p12,application/x-pkcs12">'+
         '<label for="pxbPass">Senha do certificado</label>'+
         '<input type="password" id="pxbPass" autocomplete="off" placeholder="Digite a senha do seu A1">'+
-        '<p class="tip">Seu certificado e senha ficam somente na memória desta aba durante o uso — nunca são enviados para servidores nem salvos no navegador.</p>');
+        '<label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" id="pxbLembra" checked style="width:auto;min-height:0"> Guardar o arquivo neste aparelho (a senha nunca fica guardada)</label>'+
+        '<p class="tip">O certificado não vai para nenhum servidor. Em computador usado por outras pessoas, desmarque a opção acima.</p>'));
 
       let painel='',txtPri='Assinar agora';
       if(atual==='a1'){
@@ -542,7 +555,9 @@ function abrirModalEscolha(opcoes){
         b.onclick=()=>{atual=b.dataset.m;render()};
       });
       const btTr=d.querySelector('#pxbTrocarA1');
-      if(btTr)btTr.onclick=()=>{limparA1();render()};
+      if(btTr)btTr.onclick=()=>{limparA1();a1Esquecer().then(render)};
+      const btEs=d.querySelector('#pxbEsqA1');
+      if(btEs)btEs.onclick=()=>{a1Esquecer().then(render)};
       d.querySelector('#pxbCan').onclick=()=>sair({acao:'cancelar'});
       d.querySelector('#pxbSem').onclick=()=>sair({acao:'sem-assinar'});
       d.addEventListener('cancel',e=>{e.preventDefault();sair({acao:'cancelar'})},{once:true});
@@ -556,14 +571,16 @@ function abrirModalEscolha(opcoes){
             const inpF=d.querySelector('#pxbFile');
             const inpP=d.querySelector('#pxbPass');
             const file=inpF&&inpF.files&&inpF.files[0];
-            if(!file){errEl.textContent='Selecione o arquivo .pfx ou .p12 do seu certificado A1.';return}
+            if(!file&&!a1Guardado){errEl.textContent='Selecione o arquivo .pfx ou .p12 do seu certificado A1.';return}
             const senha=inpP?inpP.value:'';
             if(!senha){errEl.textContent='Digite a senha do certificado A1.';if(inpP)inpP.focus();return}
             goBtn.disabled=true;goBtn.textContent='Validando…';
             try{
-              const buf=await file.arrayBuffer();
+              const buf=file?await file.arrayBuffer():a1Guardado.buf;
               sessA1=carregarPfx(buf,senha);
               atualizarPill();
+              const lem=d.querySelector('#pxbLembra');
+              if(file&&lem&&lem.checked)await a1Guardar(file.name,buf);
             }catch(e){
               goBtn.disabled=false;goBtn.textContent='Carregar e assinar';
               errEl.textContent=(e&&e.message)||'Não consegui ler o certificado.';
@@ -584,7 +601,7 @@ function abrirModalEscolha(opcoes){
       const inpP=d.querySelector('#pxbPass');
       if(inpP)inpP.addEventListener('keydown',e=>{if(e.key==='Enter')ir()});
     }
-    render();
+    a1Ler().then(render,render);
   });
 }
 
