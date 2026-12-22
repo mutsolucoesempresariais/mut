@@ -724,10 +724,10 @@ h3.agdia{margin:0 0 6px;font-size:16px}
 <script src="jspdf.umd.min.js?v=20261221f"></script>
 <script src="config.js?v=20261221f"></script>
 <script src="supabase.js?v=20261221f"></script>
-<script src="px.js?v=20261221g"></script>
+<script src="px.js?v=20261222a"></script>
 <script src="forge.min.js?v=20261221f"></script>
 <script src="birdid.js?v=20261221f"></script>
-<script src="layout.js?v=20261221g"></script>
+<script src="layout.js?v=20261222a"></script>
 <script src="ia.js?v=20261221f"></script>
 <script>
 {
@@ -1413,6 +1413,8 @@ $('#perfil').addEventListener('change',()=>drawEqp());
 /* ---------- evolução médica e de enfermagem ---------- */
 let evoMed=[],evoEnf=[],evoNut=[];const evoRasc={};
 const EVO={med:{col:'evo_med',titulo:'Evolução Médica',autor:'Médico(a)',quem:'med',lista:()=>evoMed},enf:{col:'evo_enf',titulo:'Evolução de Enfermagem',autor:'Enfermagem',quem:'enf',lista:()=>evoEnf},nut:{col:'evo_nut',titulo:'Evolução Nutricional',autor:'Nutricionista',quem:'nut',lista:()=>evoNut}};
+/* a conta da médica é a base: lê todas as evoluções e também escreve na de enfermagem, sempre com o nome dela */
+let evoEnfMed=true;const evoMedEnf=k=>k==='enf'&&perfil==='med'&&!papelFixo;const evoAutMed=()=>[(window.pxTrat?window.pxTrat():'Médico(a)'),String((window.PX&&(window.PX.donoNome||window.PX.nome))||'').trim()].filter(Boolean).join(' · ');
 const evoVe=()=>perfil==='nut'?['nut']:perfil==='enf'?['enf']:['med','enf','nut'];
 const corenTx=e=>e&&e.coren?'COREN-'+(e.uf||'AM')+' '+e.coren:'';
 const crnTx=()=>marca.nutCrn?'CRN-'+(marca.nutUf||'AM')+' '+marca.nutCrn:'';
@@ -1421,15 +1423,16 @@ function evoDe(k,p){return EVO[k].lista().filter(e=>e.pacId===p.id).sort((a,b)=>
 function drawEvo(){
   const box=$('#evoBox');if(!box)return;
   const p=pacientes.find(x=>x.id===pcSel);if(!p||perfil==='rec'){box.innerHTML='';return}
-  box.innerHTML=evoVe().map(k=>{const E=EVO[k],l=evoDe(k,p),pode=perfil===E.quem,rk=p.id+'|'+k;
-    return `<h3>${E.titulo}</h3>${pode?`<div class="evoNova"><label for="evoTx-${k}">Nova evolução</label>${k==='enf'?`<label for="evoQuem">Enfermeira</label><select id="evoQuem" style="margin-bottom:8px">${eqOpts(lsGet('quem-enf')||'','Escolher…')}</select>`:''}<textarea id="evoTx-${k}" class="evoTx" data-evork="${esc(rk)}" placeholder="Digite, dite ou cole aqui o texto da evolução">${esc(evoRasc[rk]||'')}</textarea><div class="row" style="margin-top:8px"><button class="pri sm" data-evosave="${k}">Salvar Evolução</button></div></div>`:''}
+  box.innerHTML=evoVe().map(k=>{const E=EVO[k],l=evoDe(k,p),mE=evoMedEnf(k),pode=perfil===E.quem||(mE&&evoEnfMed),rk=p.id+'|'+k;
+    return `<h3>${E.titulo}</h3>${mE&&!evoEnfMed?'<div class="row" style="margin:0 0 10px"><button class="sm" type="button" data-evoabre="1">+ Escrever Evolução de Enfermagem</button></div>':''}${pode?`<div class="evoNova"><label for="evoTx-${k}">Nova evolução</label>${mE?`<p class="note" style="margin:0 0 8px">Sai com o seu nome (${esc(evoAutMed())}) e a enfermagem também lê.</p>`:k==='enf'?`<label for="evoQuem">Enfermeira</label><select id="evoQuem" style="margin-bottom:8px">${eqOpts(lsGet('quem-enf')||'','Escolher…')}</select>`:''}<textarea id="evoTx-${k}" class="evoTx" data-evork="${esc(rk)}" placeholder="${mE?'Digite, dite ou cole aqui o texto da evolução de enfermagem':'Digite, dite ou cole aqui o texto da evolução'}">${esc(evoRasc[rk]||'')}</textarea><div class="row" style="margin-top:8px"><button class="pri sm" data-evosave="${k}">Salvar Evolução</button>${mE?'<button class="sm" type="button" data-evofecha="1">Fechar</button>':''}</div></div>`:''}
     <ul class="hist evoList">${l.map(e=>`<li><div style="min-width:0;flex:1"><small>${esc(fmtDH(e.criado))} · ${esc(e.autor||E.autor)}</small><div class="evoTexto">${esc(e.texto)}</div></div><button class="sm" data-evocopy="${esc(k+'|'+e.id)}">Copiar</button></li>`).join('')||`<li class="empty">Nenhuma evolução ainda.${pode?'':' Quem escreve aqui é '+(k==='med'?'a médica':k==='nut'?'a nutricionista':'a enfermagem')+'.'}</li>`}</ul>`}).join('');
 }
 document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.evork)evoRasc[t.dataset.evork]=t.value});
 $('#pcDet').addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
-  if(t.dataset.evosave){const k=t.dataset.evosave,E=EVO[k],p=pacientes.find(x=>x.id===pcSel),tx=$('#evoTx-'+k);if(!p||!tx)return;const texto=tx.value.trim();if(!texto){toast('Escreva a evolução antes de salvar');return}let quem='';if(k==='enf'){quem=($('#evoQuem')||{}).value||'';if(!quem&&eqNomes().length){toast('Escolha a enfermeira');return}if(quem)lsSet('quem-enf',quem)}if(!db){toast('Sem conexão para salvar agora');return}
+  if(t.dataset.evoabre||t.dataset.evofecha){evoEnfMed=!!t.dataset.evoabre;drawEvo();if(evoEnfMed){const x=$('#evoTx-enf');if(x)x.focus()}return}
+  if(t.dataset.evosave){const k=t.dataset.evosave,mE=evoMedEnf(k),E=EVO[k],p=pacientes.find(x=>x.id===pcSel),tx=$('#evoTx-'+k);if(!p||!tx)return;const texto=tx.value.trim();if(!texto){toast('Escreva a evolução antes de salvar');return}let quem='';if(k==='enf'&&!mE){quem=($('#evoQuem')||{}).value||'';if(!quem&&eqNomes().length){toast('Escolha a enfermeira');return}if(quem)lsSet('quem-enf',quem)}if(!db){toast('Sem conexão para salvar agora');return}
     t.disabled=true;const id='e'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-    try{await db.doc(E.col+'/'+id).set({pacId:p.id,paciente:p.nome,texto,autor:E.autor+(quem?' · '+quem:'')+(k==='enf'&&corenTx(equipe.find(x=>x.nome===quem))?' · '+corenTx(equipe.find(x=>x.nome===quem)):'')+(k==='nut'?[marca.nutNome,crnTx()].filter(Boolean).map(x=>' · '+x).join(''):''),enfermeira:quem,criado:Date.now()});delete evoRasc[p.id+'|'+k];tx.value='';toast('Evolução salva')}catch{toast('Não consegui salvar. Tente de novo.')}t.disabled=false;return}
+    try{await db.doc(E.col+'/'+id).set({pacId:p.id,paciente:p.nome,texto,autor:mE?evoAutMed():E.autor+(quem?' · '+quem:'')+(k==='enf'&&corenTx(equipe.find(x=>x.nome===quem))?' · '+corenTx(equipe.find(x=>x.nome===quem)):'')+(k==='nut'?[marca.nutNome,crnTx()].filter(Boolean).map(x=>' · '+x).join(''):''),enfermeira:quem,criado:Date.now()});delete evoRasc[p.id+'|'+k];tx.value='';toast('Evolução salva')}catch{toast('Não consegui salvar. Tente de novo.')}t.disabled=false;return}
   if(t.dataset.evocopy){const [k,id]=t.dataset.evocopy.split('|');const ev=EVO[k].lista().find(x=>x.id===id);if(!ev)return;try{await navigator.clipboard.writeText(ev.texto);toast('Texto copiado')}catch{toast('Não consegui copiar')}}
 });
 const evoEditando=()=>document.activeElement&&document.activeElement.classList&&document.activeElement.classList.contains('evoTx');
@@ -1570,7 +1573,7 @@ function drawPacDet(){
     const id=pcNovo?'c'+Date.now().toString(36):pcSel;
     try{await db.doc('pacientes/'+id).set({...(pcNovo?{criado:Date.now()}:{criado:p.criado||Date.now()}),...d,atualizado:Date.now()});pcSel=id;pcNovo=false;autoLimparCad();toast('Cadastro salvo')}catch{toast('Não consegui salvar. Tente de novo.')}});
 }
-window.pxFechaFicha=()=>{pcSel=null;pcNovo=false;drawPacLista();drawPacDet()};window.pxFichaAberta=()=>!!(pcSel||pcNovo);window.pxAbaAtual=()=>mainTab;window.pxPerfilAtual=()=>perfil;
+window.pxFechaFicha=()=>{pcSel=null;pcNovo=false;drawPacLista();drawPacDet()};window.pxAbreEvoEnf=id=>{if(perfil!=='med'||papelFixo||!pacientes.some(x=>x.id===id))return false;window.__pxAba='evo';pcSel=id;pcNovo=false;irPara('pacientes');const b=$('#pcBusca');if(b)b.value='';drawPacLista();drawPacDet();return true};window.pxEscreveEvoEnf=()=>{if(perfil!=='med'||papelFixo)return;evoEnfMed=true;drawEvo();const x=$('#evoTx-enf');if(x){try{x.scrollIntoView({block:'center'})}catch(e){}x.focus()}};window.pxFichaAberta=()=>!!(pcSel||pcNovo);window.pxAbaAtual=()=>mainTab;window.pxPerfilAtual=()=>perfil;
 $('#pcBusca').addEventListener('input',drawPacLista);
 $('#pcNovo').addEventListener('click',()=>{pcNovo=true;pcSel=null;drawPacLista();drawPacDet();$('#pc-nome')?.focus()});
 $('#pcLista').addEventListener('click',e=>{const li=e.target.closest('[data-pc]');if(!li)return;pcSel=li.dataset.pc;pcNovo=false;drawPacLista();drawPacDet();if(innerWidth<860)$('#pcDet').scrollIntoView({behavior:'smooth'})});

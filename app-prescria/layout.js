@@ -2014,7 +2014,7 @@ const PXo=()=>window.PX||{};
 const SB=()=>PXo().sb||null;
 const papel=()=>{const p=PXo();if(p.dono)return'med';return p.papel||''};
 const ehMed=()=>papel()==='med',ehEnf=()=>papel()==='enf',daEquipe=()=>ehMed()||ehEnf();
-const clinicaDela=()=>{const p=PXo();return /fernanda[\s\S]*cabral/i.test(String(p.donoNome||'')+' '+String(p.dono?p.nome||'':''))};
+const clinicaDela=()=>{const p=PXo();return /fernanda[\s\S]*cabral/i.test(String(p.donoNome||'')+' '+String(p.dono?p.nome||'':'')+' '+String(p.clinicaNome||''))};
 const p2=n=>String(n).padStart(2,'0');
 const isoD=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
 const hoje=()=>isoD(new Date());
@@ -2171,18 +2171,43 @@ document.addEventListener('change',e=>{const c=e.target.closest&&e.target.closes
 document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.pres){const a=AG.find(x=>x.id===d.ag),db=DB();if(!a||!db)return;const v=a.presenca===d.pres?'':d.pres;
     try{await db.doc('agenda/'+a.id).set(Object.assign({},a,{presenca:v,presencaEm:v?Date.now():null,alterado:new Date().toISOString()}))}catch(er){T('Não consegui salvar')}return}
+  if(d.evo!==undefined&&ehMed()&&window.pxPerfilAtual&&pxPerfilAtual()==='med'){const p=acharPac(d.evo);if(p&&window.pxAbreEvoEnf&&pxAbreEvoEnf(p.id))setTimeout(()=>window.pxEscreveEvoEnf(),250);else T('Não achei '+d.evo+' no cadastro. Confira o nome em Pacientes.');return}
   if(d.evo!==undefined){const p=((window.pxApi&&pxApi.pacientes)||[]).find(x=>String(x.nome||'').trim().toLowerCase()===d.evo.trim().toLowerCase());
     try{irPara('pacientes')}catch(er){}if(p)setTimeout(()=>{const it=QA('[data-pac],[data-pc],.pcIt,li,button').find(x=>x.textContent.trim().startsWith(p.nome));if(it)it.click();T('Abra a Evolução de Enfermagem de '+p.nome)},200);else T('Abra a ficha do paciente para evoluir');return}
   if(d.irpara){try{irPara(d.irpara)}catch(er){}return}});
+/* o dia da enfermagem na conta da médica: quem veio, o que foi aplicado e a evolução escrita, tudo aberto */
+const nmA=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
+const evoDia=e=>e.criado?isoD(new Date(e.criado)):'';
+const hEvo=e=>e.criado?new Date(e.criado).toTimeString().slice(0,5):'';
+let acQ='',acN=20;
+function aplicDia(d){const L=[];PL.forEach(p=>(p.sessoes||[]).forEach(s=>{const f=feitasDe(p)[s.id];if(f&&f.em===d)L.push({paciente:p.nome,nome:s.nome||'Sessão',itens:(s.itens||[]).join(' · '),por:f.por||''})}));return L}
+const evoCard=(e,data)=>`<div class="pxAcEvo"><small>${data?fD(evoDia(e))+' às ':''}${esc(hEvo(e))} · ${esc(e.autor||'Enfermagem')}</small><div class="pxAcTx">${esc(e.texto||'')}</div></div>`;
+const btFicha=n=>acharPac(n)?`<button type="button" data-acficha="${esc(n)}">Abrir Ficha</button>`:'';
+function pacsDia(d){
+  const M=new Map(),pega=n=>{const k=nmA(n);if(!M.has(k))M.set(k,{n,ag:[],ev:[],ap:[]});return M.get(k)};
+  agDia(d).forEach(a=>pega(a.paciente).ag.push(a));aplicDia(d).forEach(a=>pega(a.paciente).ap.push(a));
+  EVO.filter(e=>evoDia(e)===d).sort((a,b)=>(a.criado||0)-(b.criado||0)).forEach(e=>pega(e.paciente).ev.push(e));
+  return [...M.values()].map(x=>`<div class="pxAcPac"><div class="pxAcTop"><span><b>${esc(x.n||'Sem nome')}</b>${x.ag.map(a=>`<br><small>${esc(hTx(a.hora)||'sem hora')} · ${esc(a.tipo||'Agenda')} · ${a.presenca==='veio'?'veio':a.presenca==='faltou'?'faltou':'presença não marcada'}</small>`).join('')}</span>${btFicha(x.n)}</div>
+    ${x.ap.map(a=>`<p class="pxAcAp">✓ ${esc(a.nome)}${a.itens?': '+esc(a.itens):''}${a.por?' · quem fez: '+esc(a.por):''}</p>`).join('')}${x.ev.map(e=>evoCard(e)).join('')}</div>`).join('')}
+function evoTodas(){
+  const q=nmA(acQ),L=EVO.filter(e=>!q||nmA(e.paciente).includes(q)).sort((a,b)=>(b.criado||0)-(a.criado||0));
+  return (L.slice(0,acN).map(e=>`<div class="pxAcPac"><div class="pxAcTop"><b>${esc(e.paciente||'Sem nome')}</b>${btFicha(e.paciente)}</div>${evoCard(e,true)}</div>`).join('')||`<p class="note">${EVO.length?'Nenhuma evolução com esse nome.':'Nenhuma evolução de enfermagem ainda.'}</p>`)+(L.length>acN?`<button type="button" data-acmais="1">Mostrar Mais</button>`:'')}
+function acAtalhos(){const A=[['joy','Rotina de Hoje'],['enf','Aplicações dos Planos'],['rec','Agenda'],['pacientes','Pacientes'],['est','Estoque'],['estf','Estoque por Foto'],...(TELAS.find(t=>t[0]==='dap')[3]()?[['dap','Datas de Aplicações']]:[])];
+  return `<section class="box"><h2>Tudo da Enfermagem</h2><p class="note">As mesmas telas que a enfermagem usa, abertas na sua conta.</p><div class="pxAcAt">${A.map(([k,n])=>`<button type="button" data-irpara="${k}">${n}</button>`).join('')}</div></section>`}
+document.addEventListener('input',e=>{if(e.target.id!=='pxAcQ')return;acQ=e.target.value;acN=20;const l=Q('#pxAcEvos');if(l)l.innerHTML=evoTodas()});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-acmais],[data-acficha]');if(!b)return;
+  if(b.dataset.acmais){acN+=20;const l=Q('#pxAcEvos');if(l)l.innerHTML=evoTodas();return}
+  const p=acharPac(b.dataset.acficha);if(!p||!window.pxAbreEvoEnf||!pxAbreEvoEnf(p.id))T('Não achei esse paciente no cadastro.')});
 function acompHtml(){
-  const dias=[];for(let i=0;i<14;i++){const x=new Date();x.setDate(x.getDate()-i);const d=isoD(x);if(agDia(d).length||TAR[d])dias.push(d)}
-  if(!dias.length)return '<section class="box"><h2>Acompanhamento da Enfermagem</h2><p class="note">Ainda não há dias com agenda ou funções marcadas.</p>'+diaSel()+'</section>'+treino();
+  const dias=[];for(let i=0;i<14;i++){const x=new Date();x.setDate(x.getDate()-i);const d=isoD(x);if(agDia(d).length||TAR[d]||aplicDia(d).length||EVO.some(e=>evoDia(e)===d))dias.push(d)}
+  const todas=`<section class="box"><h2>Todas as Evoluções de Enfermagem</h2><label for="pxAcQ">Buscar pelo paciente</label><input id="pxAcQ" type="search" value="${esc(acQ)}" placeholder="Nome do paciente"><div id="pxAcEvos">${evoTodas()}</div></section>`;
+  if(!dias.length)return acAtalhos()+'<section class="box"><h2>Acompanhamento da Enfermagem</h2><p class="note">Ainda não há dias com agenda ou funções marcadas.</p>'+diaSel()+'</section>'+todas+treino();
   const linhas=dias.map(d=>{const E=estado(d),ok=E.filter(x=>x.feito).length,ag=agDia(d),sem=ag.filter(a=>a.presenca==='veio'&&!evoDe(a.paciente,d)).map(a=>a.paciente),np=ag.filter(a=>!a.presenca).length;
     const falt=E.filter(x=>!x.feito).map(x=>x.n.replace(/^Quarta: |^Fim do turno: /,''));
     return `<div class="pxAcDia${ok===E.length?' ok':''}"><div class="pxAcTop"><b>${fD(d)} · ${semana(d)}</b><span>${ok} de ${E.length}</span></div>
     ${E.map(x=>`<div class="pxAcIt">${x.feito?'✓':'✗'} ${esc(x.n)}${x.hora?' <small>às '+esc(x.hora)+'</small>':''}</div>`).join('')}
-    ${sem.length?`<p class="pxAcAl">Sem evolução: ${sem.map(esc).join(', ')}</p>`:''}${np?`<p class="pxAcAl">${np} paciente(s) sem presença ou falta marcada</p>`:''}</div>`}).join('');
-  return `<section class="box"><h2>Acompanhamento da Enfermagem</h2><p class="note">O que foi marcado como feito nos últimos 14 dias de atendimento. Presença e evolução marcam sozinhas a partir do que foi registrado.</p>${diaSel()}${linhas}</section>${treino()}`}
+    ${sem.length?`<p class="pxAcAl">Sem evolução: ${sem.map(esc).join(', ')}</p>`:''}${np?`<p class="pxAcAl">${np} paciente(s) sem presença ou falta marcada</p>`:''}${pacsDia(d)}</div>`}).join('');
+  return `${acAtalhos()}<section class="box"><h2>Acompanhamento da Enfermagem</h2><p class="note">O que foi marcado como feito nos últimos 14 dias de atendimento. Presença e evolução marcam sozinhas a partir do que foi registrado.</p>${diaSel()}${linhas}</section>${todas}${treino()}`}
 function diaSel(){const d=diaEst();return `<p><label for="pxDiaEst">Dia fixo do estoque</label> <select id="pxDiaEst">${SEM.map((n,i)=>`<option value="${i}"${i===d?' selected':''}>${n}</option>`).join('')}</select></p>`}
 document.addEventListener('change',async e=>{const t=e.target;if(!t||t.id!=='pxDiaEst')return;const db=DB();if(!db)return;try{await db.doc('tarefas_enf/config').set({diaEstoque:Number(t.value),atualizado:Date.now()});T('Dia do estoque salvo')}catch(er){T('Não consegui salvar')}});
 function treino(){
@@ -2199,13 +2224,13 @@ function treino(){
    ['Fique de olho nos vencimentos','O sistema avisa quando um item está a 2 meses, 1 mês e 15 dias de vencer. Quando o aviso aparecer, avise a médica responsável.'],
    ['Acompanhamento','Tudo o que você marcar aparece para a médica no Acompanhamento da Enfermagem, com o horário em que foi feito.']];
   return `<details class="box pxTreino"><summary><b>Treinamento: como usar a Rotina da Enfermagem</b></summary>${P.map((x,i)=>`<h3>${i+1}. ${esc(x[0])}</h3><p>${esc(x[1])}</p>`).join('')}</details>`}
-function desenhaAcomp(){const v=Q('#v-acomp');if(!v)return;v.innerHTML=acompHtml()}
+function desenhaAcomp(){const v=Q('#v-acomp');if(!v||(v.contains(document.activeElement)&&document.activeElement.id==='pxAcQ'))return;v.innerHTML=acompHtml()}
 
 /* ---------- Datas de Aplicações (agenda do paciente, um link por paciente) ---------- */
 let PL=[],plOuv=false,dap={pac:'',itens:[],link:'',msg:''};
 async function ouvirPlanos(){if(plOuv)return;plOuv=true;
-  if(ehMed())lst('planos',a=>{PL=a;desenhaDap()});
-  else{const sb=SB();if(!sb)return;try{const {data}=await sb.rpc('px_planos_enf');PL=(data||[]).map(x=>Object.assign({id:x.id},x.data));desenhaDap()}catch(e){}}}
+  lst('planos',a=>{PL=a;desenhaDap();desenhaAcomp()});
+}
 const feitasDe=p=>p.feitas||{};
 function itensDoPlano(p){return (p.sessoes||[]).filter(s=>s.data&&!feitasDe(p)[s.id]&&s.data>=hoje()).map(s=>({data:s.data,hora:nH(s.hora),tipo:/consulta/i.test(String(s.tipo||s.nome||s.desc||''))?'Consulta':'Aplicação'}))
   .sort((a,b)=>(a.data+a.hora).localeCompare(b.data+b.hora))}
@@ -2224,11 +2249,14 @@ function dapHtml(){
   ${dap.link?`<div class="pxDapLink"><p><b>Link:</b> <a href="${esc(dap.link)}" target="_blank" rel="noopener">${esc(dap.link)}</a></p><label for="pxDapMsg">Mensagem para mandar</label><textarea id="pxDapMsg" rows="4">${esc(dap.msg)}</textarea><div class="row" style="gap:8px"><button type="button" class="pri" data-dapcopia="1">Copiar Mensagem</button><a class="btnlink" href="${esc(waUrl())}" target="_blank" rel="noopener">Abrir no WhatsApp</a></div></div>`:''}`:''}</section>`}
 function desenhaDap(){const v=Q('#v-dap');if(!v)return;if(v.contains(document.activeElement)&&document.activeElement.matches('input,select,textarea'))return;v.innerHTML=dapHtml()}
 function acharPac(n){const L=(window.pxApi&&pxApi.pacientes)||[];const nm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();const k=nm(n);if(!k)return null;
-  const ex=L.find(x=>nm(x.nome)===k);if(ex)return ex;const v=L.filter(x=>{const m=nm(x.nome);return m&&(m.startsWith(k+' ')||k.startsWith(m+' '))});return v.length===1?v[0]:null}
+  const ex=L.find(x=>nm(x.nome)===k);if(ex)return ex;const v=L.filter(x=>{const m=nm(x.nome);return m&&(m.startsWith(k+' ')||k.startsWith(m+' '))});if(v.length)return v.length===1?v[0]:null;
+  /* nome curto do plano ("Ana Souza") e nome completo do cadastro ("Ana Maria Souza"): só vale com nome e sobrenome e se for uma pessoa só */
+  const a=k.split(' ');if(a.length<2)return null;const w=L.filter(x=>{const b=nm(x.nome).split(' ');return b[0]===a[0]&&a.every(z=>b.includes(z))});return w.length===1?w[0]:null}
+const mesmoPac=(a,b)=>{if(a===b)return true;const x=acharPac(a);return !!x&&x===acharPac(b)};
 function carregaPac(n){dap.pac=n;dap.link='';dap.msg='';const p=PL.find(x=>x.nome===n);let it=p?itensDoPlano(p):[];
-  AG.filter(a=>a.paciente===n&&a.data>=hoje()&&a.status!=='cancelado').forEach(a=>{if(!it.some(x=>x.data===a.data&&x.hora===nH(a.hora)))it.push({data:a.data,hora:nH(a.hora),tipo:/consulta/i.test(String(a.tipo||''))?'Consulta':'Aplicação'})});
+  AG.filter(a=>mesmoPac(n,a.paciente)&&a.data>=hoje()&&a.status!=='cancelado').forEach(a=>{const sh=it.find(x=>x.data===a.data&&!x.hora);if(sh){sh.hora=nH(a.hora);return}if(!it.some(x=>x.data===a.data&&x.hora===nH(a.hora)))it.push({data:a.data,hora:nH(a.hora),tipo:/consulta/i.test(String(a.tipo||''))?'Consulta':'Aplicação'})});
   dap.itens=it.sort((a,b)=>(a.data+a.hora).localeCompare(b.data+b.hora));
-  const pc=acharPac(n);let tel=String((pc&&(pc.telefone||pc.tel||pc.celular))||'').replace(/\D/g,'');if(tel&&tel.length<=11)tel='55'+tel;dap.tel=tel;desenhaDap()}
+  const pc=acharPac(n);let tel=String((pc&&(pc.telefone||pc.tel||pc.celular))||'').replace(/\D/g,'');if(tel&&tel.length<=11)tel='55'+tel;dap.tel=tel;desenhaDapForce();const s=Q('#pxDapPac');if(s)s.focus()}
 document.addEventListener('change',e=>{const t=e.target;if(!t)return;if(t.id==='pxDapPac'){carregaPac(t.value);return}
   if(t.dataset&&t.dataset.dapi!==undefined){const x=dap.itens[+t.dataset.dapi];if(x){x[t.dataset.k]=t.value;dap.link='';dap.itens.sort((a,b)=>(a.data+a.hora).localeCompare(b.data+b.hora));desenhaDapForce()}}});
 document.addEventListener('input',e=>{const t=e.target;if(t&&t.id==='pxDapMsg'){dap.msg=t.value;const l=t.closest('.pxDapLink');const an=l&&l.querySelector('a.btnlink');if(an)an.href=waUrl()}});
@@ -2299,6 +2327,7 @@ st.textContent=`.pxFq h2,.pxFq label{margin-top:0}.pxFqLin{margin:10px 0}.pxFqLi
 .pxJoyL{display:grid;gap:8px}.pxJoyIt{display:flex;gap:10px;align-items:flex-start;border:1px solid #e3d5bf;border-radius:10px;padding:12px;font-size:16px}.pxJoyIt input{width:24px;height:24px;flex:none}.pxJoyIt.ok{background:#f1f7ee}
 .pxJoyPac{display:flex;justify-content:space-between;gap:8px;align-items:center;border-bottom:1px solid #eee;padding:10px 0;flex-wrap:wrap}.pxJoyAc{display:flex;gap:6px}.pxJoyAc button{min-height:44px}
 .pxAcDia{border:1px solid #e3d5bf;border-radius:10px;padding:10px;margin:8px 0}.pxAcDia.ok{background:#f1f7ee}.pxAcTop{display:flex;justify-content:space-between}.pxAcIt{font-size:14px;margin:2px 0}.pxAcAl{color:#a0442b;margin:4px 0;font-size:14px}
+.pxAcAt{display:flex;flex-wrap:wrap;gap:8px}.pxAcAt button{min-height:44px}.pxAcPac{border-top:1px solid #e3d5bf;margin-top:8px;padding-top:8px}.pxAcPac .pxAcTop{gap:8px;align-items:flex-start}.pxAcPac .pxAcTop button{flex:none}.pxAcAp{margin:4px 0;font-size:14px}.pxAcEvo{margin:6px 0;padding:8px 10px;border-left:3px solid var(--gold,#a8823a)}.pxAcEvo small{color:var(--mut,#7a6450)}.pxAcTx{white-space:pre-wrap;overflow-wrap:anywhere}
 .pxTreino summary{cursor:pointer;padding:4px 0}.pxTreino h3{margin:14px 0 4px;font-size:16px}.pxTreino p{margin:0 0 6px}
 .pxDapIt{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1.2fr) auto;gap:6px;align-items:center;margin:0;padding:8px 0;border-bottom:1px solid #eadfcd}.pxDapIt>*{width:auto!important;min-width:0;margin:0!important}@media(max-width:520px){.pxDapIt{grid-template-columns:1fr 1fr}.pxDapIt button{justify-self:start}}.pxDapIt input,.pxDapIt select{min-height:42px}.pxDapPrev{padding-left:0;list-style:none}.pxDapPrev li{padding:6px 0;border-bottom:1px solid #eee}.pxDapLink{margin-top:12px;border:1px solid #b28934;border-radius:10px;padding:10px}.pxDapLink textarea{width:100%}
 #pxMic{position:absolute;z-index:9500;width:34px;height:34px;border-radius:50%;border:1px solid #b28934;background:#fffdf9;font-size:17px;line-height:1;padding:0;cursor:pointer}#pxMic.on{background:#b28934;color:#fff}
@@ -2306,7 +2335,7 @@ st.textContent=`.pxFq h2,.pxFq label{margin-top:0}.pxFqLin{margin:10px 0}.pxFqLi
 document.head.appendChild(st);
 
 /* ---------- telas novas no menu ---------- */
-const TELAS=[['estf','Estoque por Foto','est',()=>daEquipe()],['joy','Rotina da Enfermagem','enf',()=>daEquipe()],['acomp','Acompanhamento da Enfermagem','enf',()=>ehMed()],['dap','Datas de Aplicações','enf',()=>daEquipe()&&clinicaDela()]];
+const TELAS=[['estf','Estoque por Foto','est',()=>daEquipe()],['joy','Rotina da Enfermagem','enf',()=>daEquipe()],['acomp','Acompanhamento da Enfermagem','pacientes',()=>ehMed()],['dap','Datas de Aplicações','enf',()=>daEquipe()&&clinicaDela()]];
 function vista(k){const id='v-'+k;let v=Q('#'+id);if(!v){const ref=Q('#v-receitas');if(!ref)return null;v=document.createElement('div');v.id=id;v.className='pwrap pxArea';v.hidden=true;v.setAttribute('data-nosave','');ref.parentElement.insertBefore(v,ref)}return v}
 let pronto=false;
 function registra(){
@@ -2315,6 +2344,7 @@ function registra(){
   const ult={};for(const [k,n,depois,ok] of TELAS){if(!ok())continue;if(!vista(k))return false;if(!A.includes(k))A.push(k);if(P.enf&&P.enf!==A&&k!=='acomp'&&!P.enf.includes(k))P.enf.push(k);
     let b=Q('#pxLado [data-main="'+k+'"]');if(!b){const ref=ult[depois]||Q('#pxLado [data-main="'+depois+'"]');if(!ref)continue;b=document.createElement('button');b.setAttribute('data-main',k);b.setAttribute('aria-pressed','false');b.textContent=n;ref.insertAdjacentElement('afterend',b)}ult[depois]=b}
   if(P.enf&&P.enf!==A&&!P.enf.includes('est'))P.enf.push('est');
+  if(ehEnf()){const be=Q('#pxLado [data-main="est"]');if(be)be.hidden=false}
   if(!pronto){pronto=true;ouvirEst();if(daEquipe()){ouvirEquipe();ouvirPlanos()}const h=location.hash.slice(1);if(TELAS.some(t=>t[0]===h&&t[3]())){try{irPara(h)}catch(e){}}}
   desenhaFq();desenhaJoy();desenhaAcomp();desenhaDapForce();return true}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#pxLado [data-main]');if(!b)return;const k=b.getAttribute('data-main');
@@ -2821,6 +2851,7 @@ function enfBox(){const tx=Q('#evoTx-enf')||QA('#v-enf textarea').find(x=>/evolu
    ${Object.entries(ENF).map(([g,l])=>`<fieldset class="pxNutF"><legend>${esc(g)}</legend>${l.map(x=>`<label class="pxNutC"><input type="checkbox" value="${esc(x)}" data-g="${esc(g)}">${esc(x)}</label>`).join('')}</fieldset>`).join('')}
    <div class="pxEnfSv"><label>Produto aplicado<input type="text" data-sv="prod" placeholder="Ex.: conforme prescrição"></label><label>Lote<input type="text" data-sv="lote"></label><label>Validade<input type="date" data-sv="val"></label></div>
    <div class="row" style="gap:8px"><button type="button" class="pri" id="pxEnfPor">Colocar na Evolução</button></div>`;
+  if(papel()==='med')Q('summary',d).textContent='Sinais vitais e procedimento: PA, frequência cardíaca, temperatura, saturação, local e como ficou';
   tx.insertAdjacentElement('beforebegin',d)}
 document.addEventListener('click',e=>{const b=e.target.closest('#pxEnfPor');if(!b)return;const box=Q('#pxEnfPro');const v=k=>{const x=Q(`[data-sv="${k}"]`,box);return x?x.value.trim():''};const sel=g=>QA(`input[data-g="${g}"]:checked`,box).map(x=>x.value);
   const sv=[['PA',v('pa'),' mmHg'],['FC',v('fc'),' bpm'],['FR',v('fr'),' irpm'],['Temp.',v('tax'),' °C'],['SatO₂',v('sat'),'%'],['Glicemia',v('hgt'),' mg/dL'],['Peso',v('peso'),' kg']].filter(x=>x[1]).map(x=>x[0]+' '+x[1]+x[2]);

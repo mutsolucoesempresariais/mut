@@ -100,7 +100,7 @@ async function iniciar(){
   if(error||!m){gate(`<h2>Sem consultório</h2><p>Este acesso ainda não está ligado a um consultório. Fale com quem convidou você.</p><button id="pxSair" type="button">Sair</button>`).querySelector('#pxSair').onclick=sair;return}
   PX.clinica=m.clinica_id;PX.papel=m.papel;PX.nome=m.nome||'';
   const {data:c}=await sb.from('clinicas').select('dono,nome').eq('id',m.clinica_id).maybeSingle();
-  PX.dono=!!c&&c.dono===uid;
+  PX.dono=!!c&&c.dono===uid;PX.clinicaNome=(c&&c.nome)||'';
   if(PX.dono)PX.donoNome=m.nome||'';
   else{const {data:d}=await sb.from('membros').select('nome,papel').eq('clinica_id',m.clinica_id).eq('papel','med').limit(1);PX.donoNome=(d&&d[0]&&d[0].nome)||''}
   PX.donoCurto=primeiroNome(PX.donoNome)||(window.pxTrat?window.pxTrat():'Médico(a)');
