@@ -2143,7 +2143,7 @@ let AG=[],EVO=[],TAR={},agOuv=false;
 function ouvirEquipe(){if(agOuv)return;agOuv=lst('agenda',a=>{AG=a;desenhaJoy();desenhaAcomp();desenhaDap()});lst('evo_enf',a=>{EVO=a;desenhaJoy();desenhaAcomp()});lst('tarefas_enf',a=>{TAR={};a.forEach(x=>TAR[x.id]=x);desenhaJoy();desenhaAcomp()})}
 const agDia=d=>AG.filter(a=>a.data===d&&a.status!=='cancelado').sort((x,y)=>String(x.hora||'').localeCompare(String(y.hora||'')));
 const diaEst=()=>{const c=TAR.config;const n=c&&Number(c.diaEstoque);return Number.isInteger(n)&&n>=0&&n<=6?n:3};
-const evoDe=(nome,d)=>EVO.some(e=>String(e.paciente||'').trim().toLowerCase()===String(nome||'').trim().toLowerCase()&&e.criado&&isoD(new Date(e.criado))===d);
+const evoDe=(nome,d)=>EVO.some(e=>!e.res&&String(e.paciente||'').trim().toLowerCase()===String(nome||'').trim().toLowerCase()&&e.criado&&isoD(new Date(e.criado))===d);
 function funcoes(d){
   const ag=agDia(d),qua=new Date(d+'T12:00').getDay()===diaEst();
   const L=[['agenda','Conferir a agenda do dia e preparar a sala'],['presenca','Marcar presença ou falta de cada paciente'],['evolucao','Fazer a evolução de enfermagem de cada paciente atendido'],['fim','Fim do turno: conferir material e saídas na planilha']];
@@ -2341,9 +2341,9 @@ let pronto=false;
 function registra(){
   const api=window.pxApi;if(!api||!PXo().pronto||!papel())return false;let A,P;try{A=api.ABAS;P=api.PERFIS}catch(e){}if(!A||!P)return false;
   if(!DB())return false;
-  const ult={};for(const [k,n,depois,ok] of TELAS){if(!ok())continue;if(!vista(k))return false;if(!A.includes(k))A.push(k);if(P.enf&&P.enf!==A&&k!=='acomp'&&!P.enf.includes(k))P.enf.push(k);
+  const ult={};for(const [k,n,depois,ok] of TELAS){if(!ok())continue;if(!vista(k))return false;if(!A.includes(k))A.push(k);if(P.enf&&P.enf!==A&&k!=='acomp'&&!P.enf.includes(k))P.enf.push(k);if(P.nut&&P.nut!==A&&k!=='acomp'&&!P.nut.includes(k))P.nut.push(k);
     let b=Q('#pxLado [data-main="'+k+'"]');if(!b){const ref=ult[depois]||Q('#pxLado [data-main="'+depois+'"]');if(!ref)continue;b=document.createElement('button');b.setAttribute('data-main',k);b.setAttribute('aria-pressed','false');b.textContent=n;ref.insertAdjacentElement('afterend',b)}ult[depois]=b}
-  if(P.enf&&P.enf!==A&&!P.enf.includes('est'))P.enf.push('est');
+  if(P.enf&&P.enf!==A&&!P.enf.includes('est'))P.enf.push('est');if(P.nut&&P.nut!==A&&!P.nut.includes('est'))P.nut.push('est');
   if(ehEnf()){const be=Q('#pxLado [data-main="est"]');if(be)be.hidden=false}
   if(!pronto){pronto=true;ouvirEst();if(daEquipe()){ouvirEquipe();ouvirPlanos()}const h=location.hash.slice(1);if(TELAS.some(t=>t[0]===h&&t[3]())){try{irPara(h)}catch(e){}}}
   desenhaFq();desenhaJoy();desenhaAcomp();desenhaDapForce();return true}
@@ -2844,7 +2844,7 @@ const ENF={
  'Como Ficou':['Sem intercorrências','Dor local leve','Hematoma','Vermelhidão local','Mal-estar','Tontura','Náusea','Reação alérgica (médica avisada)'],
  'Orientações':['Orientado(a) sobre cuidados no local','Orientado(a) a procurar a equipe se houver reação','Retorno agendado']
 };
-function enfBox(){const tx=Q('#evoTx-enf')||QA('#v-enf textarea').find(x=>/evolu/i.test(x.placeholder||''));if(!tx||Q('#pxEnfPro'))return;
+function enfBox(){const tx=Q('#evoTx-enf')||Q('#evoTx-nut')||QA('#v-enf textarea').find(x=>/evolu/i.test(x.placeholder||''));if(!tx||Q('#pxEnfPro'))return;
   const d=document.createElement('details');d.id='pxEnfPro';d.className='box';d.style.margin='10px 0';
   d.innerHTML=`<summary style="cursor:pointer;font-weight:600">Evolução de Enfermagem: marcar e escrever</summary>
    <div class="pxEnfSv">${[['pa','PA (mmHg)','text','120x80'],['fc','FC (bpm)','number',''],['fr','FR (irpm)','number',''],['tax','Temp. (°C)','number',''],['sat','SatO₂ (%)','number',''],['hgt','Glicemia (mg/dL)','number',''],['peso','Peso (kg)','number','']].map(([k,n,t,ph])=>`<label>${n}<input type="${t}" step="any" data-sv="${k}" placeholder="${ph}"></label>`).join('')}</div>
@@ -2861,7 +2861,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('#pxEnfPor');if(!
   const cf=sel('Como Ficou');if(cf.length)L.push('Evolução: '+cf.join(', ')+'.');
   const or=sel('Orientações');if(or.length)L.push(or.join('. ')+'.');
   if(!L.length){T('Marque ou preencha pelo menos um campo.');return}
-  const tx=Q('#evoTx-enf')||QA('#v-enf textarea').find(x=>/evolu/i.test(x.placeholder||''));tx.value=(tx.value.trim()?tx.value.replace(/\s+$/,'')+'\n':'')+L.join(' ');tx.dispatchEvent(new Event('input',{bubbles:true}));T('Colocado na evolução. Confira e salve.')});
+  const tx=Q('#evoTx-enf')||Q('#evoTx-nut')||QA('#v-enf textarea').find(x=>/evolu/i.test(x.placeholder||''));tx.value=(tx.value.trim()?tx.value.replace(/\s+$/,'')+'\n':'')+L.join(' ');tx.dispatchEvent(new Event('input',{bubbles:true}));T('Colocado na evolução. Confira e salve.')});
 
 /* ---------- estilo ---------- */
 const st=document.createElement('style');st.id='pxV9cCss';st.textContent=`

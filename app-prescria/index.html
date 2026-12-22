@@ -724,10 +724,10 @@ h3.agdia{margin:0 0 6px;font-size:16px}
 <script src="jspdf.umd.min.js?v=20261221f"></script>
 <script src="config.js?v=20261221f"></script>
 <script src="supabase.js?v=20261221f"></script>
-<script src="px.js?v=20261222a"></script>
+<script src="px.js?v=20261222b"></script>
 <script src="forge.min.js?v=20261221f"></script>
 <script src="birdid.js?v=20261221f"></script>
-<script src="layout.js?v=20261222a"></script>
+<script src="layout.js?v=20261222b"></script>
 <script src="ia.js?v=20261221f"></script>
 <script>
 {
@@ -744,7 +744,7 @@ const toast=t=>{const m=$('#msg');m.textContent=t;m.style.display='block';clearT
 let rxB=null,docB=null;
 /* ---------- abas principais ---------- */
 const ABAS=['rec','pacientes','receitas','exames','docs','enf','nut','planos','orc','ctr','fin','est','cfg'];
-const PERFIS={med:ABAS,enf:['pacientes','enf','rec'],rec:['rec'],nut:['pacientes','nut']};const abaPad=p=>({enf:'enf',rec:'rec',nut:'nut'})[p]||'receitas';let papelFixo=null;
+const PERFIS={med:ABAS,enf:['pacientes','enf','rec'],rec:['rec'],nut:['pacientes','nut','rec','enf']};const abaPad=p=>({enf:'enf',rec:'rec',nut:'nut'})[p]||'receitas';let papelFixo=null;
 const lsGet=k=>{try{return localStorage.getItem(k)}catch{return null}},lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
 let perfil='med';
 let mainTab='receitas';var fSeg='rec',iaForm=[];
@@ -1415,7 +1415,7 @@ let evoMed=[],evoEnf=[],evoNut=[];const evoRasc={};
 const EVO={med:{col:'evo_med',titulo:'Evolução Médica',autor:'Médico(a)',quem:'med',lista:()=>evoMed},enf:{col:'evo_enf',titulo:'Evolução de Enfermagem',autor:'Enfermagem',quem:'enf',lista:()=>evoEnf},nut:{col:'evo_nut',titulo:'Evolução Nutricional',autor:'Nutricionista',quem:'nut',lista:()=>evoNut}};
 /* a conta da médica é a base: lê todas as evoluções e também escreve na de enfermagem, sempre com o nome dela */
 let evoEnfMed=true;const evoMedEnf=k=>k==='enf'&&perfil==='med'&&!papelFixo;const evoAutMed=()=>[(window.pxTrat?window.pxTrat():'Médico(a)'),String((window.PX&&(window.PX.donoNome||window.PX.nome))||'').trim()].filter(Boolean).join(' · ');
-const evoVe=()=>perfil==='nut'?['nut']:perfil==='enf'?['enf']:['med','enf','nut'];
+const evoVe=()=>perfil==='nut'?['nut','enf']:perfil==='enf'?['enf']:['med','enf','nut'];
 const corenTx=e=>e&&e.coren?'COREN-'+(e.uf||'AM')+' '+e.coren:'';
 const crnTx=()=>marca.nutCrn?'CRN-'+(marca.nutUf||'AM')+' '+marca.nutCrn:'';
 const fmtDH=t=>{try{return new Date(t).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})}catch{return ''}};
@@ -1439,7 +1439,7 @@ const evoEditando=()=>document.activeElement&&document.activeElement.classList&&
 function evoOuvir(){if(!db)return;
   db.collection('evo_med').onSnapshot(s=>{evoMed=s.docs.map(d=>({id:d.id,...JSON.parse(JSON.stringify(d.data()))}));if(!evoEditando())drawEvo()},()=>{});
   db.collection('evo_nut').onSnapshot(s=>{evoNut=s.docs.map(d=>({id:d.id,...JSON.parse(JSON.stringify(d.data()))}));if(!evoEditando())drawEvo()},()=>{});
-  db.collection('evo_enf').onSnapshot(s=>{evoEnf=s.docs.map(d=>({id:d.id,...JSON.parse(JSON.stringify(d.data()))}));if(!evoEditando())drawEvo()},()=>{});
+  db.collection('evo_enf').onSnapshot(s=>{evoEnf=s.docs.map(d=>({id:d.id,...JSON.parse(JSON.stringify(d.data()))}));if(!evoEditando())drawEvo();if(!resNovo)drawRes()},()=>{});
 }
 $('#perfil').addEventListener('change',()=>drawEvo());
 
@@ -1450,7 +1450,10 @@ const BIO=[['peso','Peso','kg'],['imc','IMC',''],['gordura_pct','% Gordura','%']
 const RESTIPO={lab:'Laboratório',bio:'Bioimpedância',doc:'Documentos'};
 const numBRr=v=>{if(v===''||v==null)return null;const n=Number(String(v).replace(/\s/g,'').replace(/\.(?=\d{3}(\D|$))/g,'').replace(',','.'));return isFinite(n)?n:null};
 const fmtN=n=>n==null?'':Number(n).toLocaleString('pt-BR',{maximumFractionDigits:2});
-const resDe=p=>resultados.filter(r=>r.pacId===p.id).sort((a,b)=>String(b.data).localeCompare(String(a.data))||(b.criado||0)-(a.criado||0));
+/* exames lançados pela enfermagem vão dentro da evolução de enfermagem (campo res): ela não lê os que a médica lançou */
+const resEnf=()=>evoEnf.filter(e=>e.res&&e.res.tipo).map(e=>({...e.res,id:e.id,pacId:e.pacId,paciente:e.paciente,autor:e.autor,criado:e.criado,daEnf:1}));
+const resPorEnf=()=>perfil==='enf'||papelFixo==='enf';let pcEnfAba='evo';
+const resDe=p=>resultados.concat(resEnf()).filter(r=>r.pacId===p.id).sort((a,b)=>String(b.data).localeCompare(String(a.data))||(b.criado||0)-(a.criado||0));
 const resPode=()=>perfil!=='rec';
 function grafico(titulo,pts,unid,ref){
   pts=pts.filter(p=>p.v!=null&&p.d).sort((a,b)=>a.d.localeCompare(b.d));if(!pts.length)return '';
@@ -1472,15 +1475,16 @@ function drawRes(){
     graf=Object.values(by).sort((a,b)=>a.nome.localeCompare(b.nome,'pt')).map(g=>grafico(g.nome,g.pts,g.unid,g.ref)).join('')}
   if(resAba==='bio'){const bs=todos.filter(r=>r.tipo==='bio');graf=BIO.map(([k,n,u])=>grafico(n,bs.map(r=>({d:r.data,v:r.bio?.[k]??null})),u,null)).join('')}
   box.innerHTML=`<h3>Resultados de Exames</h3>
-  <nav class="kits resTabs">${Object.entries(RESTIPO).map(([k,n])=>`<button data-resaba="${k}" aria-pressed="${resAba===k}">${n}</button>`).join('')}</nav>
+  <nav class="kits resTabs">${Object.entries(RESTIPO).filter(([k])=>k!=='doc'||assets||papelFixo!=='enf').map(([k,n])=>`<button data-resaba="${k}" aria-pressed="${resAba===k}">${n}</button>`).join('')}</nav>
   ${resNovo?formRes(resNovo):`<div class="row" style="margin:8px 0"><button class="pri sm" data-resnovo="${resAba}">+ ${resAba==='lab'?'Lançar Exames':resAba==='bio'?'Lançar Bioimpedância':'Anexar Documento'}</button></div>`}
   ${graf?`<div class="rgrafs">${graf}</div>`:''}
-  <ul class="hist">${l.map(r=>`<li><div style="min-width:0;flex:1"><b>${esc(r.titulo||RESTIPO[r.tipo])}</b><small>${esc(fmtData(r.data))}${r.autor?' · '+esc(r.autor):''}${r.tipo==='lab'?' · '+(r.itens||[]).length+' valor'+((r.itens||[]).length===1?'':'es'):''}</small>${r.tipo==='lab'&&(r.itens||[]).length?`<small>${(r.itens||[]).map(it=>esc(it.exame)+' '+esc(fmtN(it.valor))+(it.unidade?' '+esc(it.unidade):'')).join(' · ')}</small>`:''}${r.tipo==='bio'?`<small>${BIO.filter(([k])=>r.bio?.[k]!=null).map(([k,n,u])=>esc(n)+' '+esc(fmtN(r.bio[k]))+(u?' '+esc(u):'')).join(' · ')}</small>`:''}${r.obs?`<small>${esc(r.obs)}</small>`:''}</div><div class="row" style="gap:6px">${r.arquivo?.url&&/^\/_blob\/|^https:\/\//.test(r.arquivo.url)?`<a class="sm btnlink" href="${esc(r.arquivo.url)}" target="_blank" rel="noopener">Abrir Arquivo</a>`:''}<button class="sm" data-resdel="${esc(r.id)}">Excluir</button></div></li>`).join('')||`<li class="empty">Nada lançado ainda.</li>`}</ul>`;
+  <ul class="hist">${l.map(r=>`<li><div style="min-width:0;flex:1"><b>${esc(r.titulo||RESTIPO[r.tipo])}</b><small>${esc(fmtData(r.data))}${r.autor?' · '+esc(r.autor):''}${r.tipo==='lab'?' · '+(r.itens||[]).length+' valor'+((r.itens||[]).length===1?'':'es'):''}</small>${r.tipo==='lab'&&(r.itens||[]).length?`<small>${(r.itens||[]).map(it=>esc(it.exame)+' '+esc(fmtN(it.valor))+(it.unidade?' '+esc(it.unidade):'')).join(' · ')}</small>`:''}${r.tipo==='bio'?`<small>${BIO.filter(([k])=>r.bio?.[k]!=null).map(([k,n,u])=>esc(n)+' '+esc(fmtN(r.bio[k]))+(u?' '+esc(u):'')).join(' · ')}</small>`:''}${r.obs?`<small>${esc(r.obs)}</small>`:''}</div><div class="row" style="gap:6px">${r.arquivo?.url&&/^\/_blob\/|^https:\/\//.test(r.arquivo.url)?`<a class="sm btnlink" href="${esc(r.arquivo.url)}" target="_blank" rel="noopener">Abrir Arquivo</a>`:''}${papelFixo==='enf'?'':`<button class="sm" data-resdel="${esc(r.id)}">Excluir</button>`}</div></li>`).join('')||`<li class="empty">Nada lançado ainda.</li>`}</ul>`;
 }
 function formRes(n){
   const linha=(it={})=>`<div class="resRow" data-resrow><input list="dlLab" placeholder="Exame" value="${esc(it.exame||'')}" data-f="exame"><input placeholder="Valor" inputmode="decimal" value="${esc(it.valor==null?'':fmtN(it.valor))}" data-f="valor"><input placeholder="Unidade" value="${esc(it.unidade||'')}" data-f="unidade"><input placeholder="Ref. mín." inputmode="decimal" value="${esc(it.refMin==null?'':fmtN(it.refMin))}" data-f="refMin"><input placeholder="Ref. máx." inputmode="decimal" value="${esc(it.refMax==null?'':fmtN(it.refMax))}" data-f="refMax"><button type="button" class="sm" data-resrm aria-label="Tirar linha">×</button></div>`;
   return `<form id="resForm" class="box resForm"><div class="two"><div><label for="resData">Data do Exame</label><input id="resData" type="date" value="${esc(n.data||hoje())}" required></div><div><label for="resTit">Título</label><input id="resTit" value="${esc(n.titulo||'')}" placeholder="${n.tipo==='lab'?'Ex.: Exames de controle':n.tipo==='bio'?'Ex.: Bioimpedância mensal':'Ex.: Ultrassom de mamas'}"></div></div>
-  <label for="resArq">Arquivo (PDF ou foto, opcional${n.tipo==='doc'?'':''})</label><input id="resArq" type="file" accept="application/pdf,image/*">${resArqFile?`<p class="note">Arquivo escolhido: ${esc(resArqFile.name)}</p>`:''}
+  ${resPorEnf()?`<label for="resQuem">Enfermeira</label><select id="resQuem">${eqOpts(n.quem||lsGet('quem-enf')||'','Escolher…')}</select>`:''}
+  ${papelFixo==='enf'&&!assets?'':`<label for="resArq">Arquivo (PDF ou foto, opcional${n.tipo==='doc'?'':''})</label><input id="resArq" type="file" accept="application/pdf,image/*">`}${resArqFile?`<p class="note">Arquivo escolhido: ${esc(resArqFile.name)}</p>`:''}
   ${n.tipo!=='doc'&&sampleFn?`<div class="row" style="margin-top:8px"><button type="button" class="sm" id="resLer">Ler Valores do Arquivo</button><span class="note" id="resLerMsg" aria-live="polite"></span></div>`:''}
   ${n.tipo==='lab'?`<datalist id="dlLab">${LAB_SUG.map(s=>`<option value="${esc(s)}">`).join('')}</datalist><div id="resRows">${(n.itens&&n.itens.length?n.itens:[{},{},{}]).map(linha).join('')}</div><button type="button" class="sm" id="resAddRow">+ Linha</button>`:''}
   ${n.tipo==='bio'?`<div class="two">${BIO.map(([k,nm,u])=>`<div><label for="bio-${k}">${nm}${u?' ('+u+')':''}</label><input id="bio-${k}" inputmode="decimal" value="${esc(n.bio?.[k]==null?'':fmtN(n.bio[k]))}"></div>`).join('')}</div>`:''}
@@ -1489,7 +1493,7 @@ function formRes(n){
   <div class="row" style="margin-top:10px"><button class="pri" type="submit">Salvar</button><button type="button" id="resCancel">Cancelar</button></div></form>`;
 }
 let resArqFile=null;
-function lerForm(){const n=resNovo;n.data=$('#resData').value;n.titulo=$('#resTit').value.trim();n.obs=$('#resObs').value.trim();
+function lerForm(){const n=resNovo;n.data=$('#resData').value;n.titulo=$('#resTit').value.trim();n.obs=$('#resObs').value.trim();if($('#resQuem'))n.quem=$('#resQuem').value;
   if(n.tipo==='lab')n.itens=[...document.querySelectorAll('[data-resrow]')].map(r=>{const g=f=>r.querySelector(`[data-f=${f}]`).value.trim();return{exame:g('exame'),valor:numBRr(g('valor')),unidade:g('unidade'),refMin:numBRr(g('refMin')),refMax:numBRr(g('refMax'))}});
   if(n.tipo==='bio'){n.bio={};BIO.forEach(([k])=>{n.bio[k]=numBRr($('#bio-'+k).value)})}}
 async function pdfTexto(file){
@@ -1517,11 +1521,16 @@ document.addEventListener('submit',async e=>{if(e.target.id!=='resForm')return;e
   if(n.tipo==='lab'){n.itens=n.itens.filter(i=>i.exame&&i.valor!=null);if(!n.itens.length&&!resArqFile){toast('Lance ao menos um valor ou anexe o arquivo');return}}
   if(n.tipo==='bio'&&!BIO.some(([k])=>n.bio[k]!=null)&&!resArqFile){toast('Lance ao menos um valor ou anexe o arquivo');return}
   if(n.tipo==='doc'&&!resArqFile){toast('Escolha o arquivo');return}
+  if(resPorEnf()&&!n.quem&&eqNomes().length){toast('Escolha a enfermeira');return}
   const btn=e.target.querySelector('[type=submit]');btn.disabled=true;
   let arquivo=null;if(resArqFile){if(!assets){toast('Anexar arquivo não está liberado para este acesso');btn.disabled=false;return}try{const a=await assets.upload(resArqFile);arquivo={id:a.id,url:a.url||('/_blob/'+a.id),nome:resArqFile.name.slice(0,120),tipo:a.contentType||resArqFile.type,tam:a.sizeBytes||resArqFile.size}}catch(er){toast(er&&er.message?String(er.message).slice(0,120):'Não consegui enviar o arquivo');btn.disabled=false;return}}
   const id='r'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
-  const doc={pacId:p.id,paciente:p.nome,tipo:n.tipo,data:n.data||hoje(),titulo:n.titulo||'',obs:n.obs||'',autor:perfil==='enf'?'Enfermagem':'Médico(a)',criado:Date.now()};
+  const doc={pacId:p.id,paciente:p.nome,tipo:n.tipo,data:n.data||hoje(),titulo:n.titulo||'',obs:n.obs||'',autor:perfil==='enf'?'Enfermagem':perfil==='nut'?'Nutricionista':'Médico(a)',criado:Date.now()};
   if(n.tipo==='lab')doc.itens=n.itens;if(n.tipo==='bio')doc.bio=n.bio;if(arquivo)doc.arquivo=arquivo;
+  if(resPorEnf()){const quem=n.quem||'',eq=equipe.find(x=>x.nome===quem);if(quem)lsSet('quem-enf',quem);
+    const {pacId,paciente,autor,criado,...res}=doc;const val=n.tipo==='lab'?n.itens.map(i=>i.exame+' '+fmtN(i.valor)+(i.unidade?' '+i.unidade:'')).join(', '):n.tipo==='bio'?BIO.filter(([k])=>n.bio[k]!=null).map(([k,m,u])=>m+' '+fmtN(n.bio[k])+(u?' '+u:'')).join(', '):'';
+    const texto=RESTIPO[n.tipo]+' de '+fmtData(doc.data)+(doc.titulo?' ('+doc.titulo+')':'')+(val?': '+val:'')+'.'+(arquivo?' Arquivo anexado na aba Exames.':'')+(doc.obs?' '+doc.obs:'');
+    try{await db.doc('evo_enf/e'+id).set({pacId,paciente,texto,autor:'Enfermagem'+(quem?' · '+quem:'')+(corenTx(eq)?' · '+corenTx(eq):''),enfermeira:quem,criado,res});resNovo=null;resArqFile=null;toast('Resultado salvo');drawRes()}catch{toast('Não consegui salvar. Tente de novo.');btn.disabled=false}return}
   try{await db.doc('exames_res/'+id).set(doc);resNovo=null;resArqFile=null;toast('Resultado salvo');drawRes()}catch{toast('Não consegui salvar. Tente de novo.');btn.disabled=false}});
 document.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t||!t.closest('#resBox'))return;
   if(t.dataset.resaba){resAba=t.dataset.resaba;if(resNovo){resNovo=null;resArqFile=null}drawRes();return}
@@ -1531,8 +1540,9 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
   if(t.dataset.resrm!==undefined){t.closest('[data-resrow]').remove();return}
   if(t.id==='resLer'){t.disabled=true;await lerArquivo();if(t.isConnected)t.disabled=false;return}
   if(t.dataset.resdel){if(t.dataset.ok!=='1'){t.dataset.ok='1';t.textContent='Confirmar';setTimeout(()=>{if(t.isConnected){t.dataset.ok='';t.textContent='Excluir'}},4000);return}
-    const r=resultados.find(x=>x.id===t.dataset.resdel);try{await db.doc('exames_res/'+t.dataset.resdel).delete();if(r?.arquivo?.id&&assets)assets.delete(r.arquivo.id).catch(()=>{});toast('Excluído')}catch{toast('Não consegui excluir agora.')}}
+    const r=resultados.concat(resEnf()).find(x=>x.id===t.dataset.resdel);try{await db.doc((r&&r.daEnf?'evo_enf/':'exames_res/')+t.dataset.resdel).delete();if(r?.arquivo?.id&&assets)assets.delete(r.arquivo.id).catch(()=>{});toast('Excluído')}catch{toast('Não consegui excluir agora.')}}
 });
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-pcenf]');if(!b)return;pcEnfAba=b.dataset.pcenf;$('#evoBox').hidden=pcEnfAba!=='evo';$('#resBox').hidden=pcEnfAba!=='exa';document.querySelectorAll('[data-pcenf]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))});
 const resEditando=()=>!!resNovo;
 function resOuvir(){if(!db)return;
   db.collection('exames_res').onSnapshot(s=>{resultados=s.docs.map(d=>({id:d.id,...JSON.parse(JSON.stringify(d.data()))}));if(!resEditando())drawRes()},()=>{});
@@ -1553,7 +1563,7 @@ function drawPacLista(){
 const PSEL={situacao:['Ativo','Inativo'],sexo:['','Feminino','Masculino'],estadocivil:['','Solteiro(a)','Casado(a)','União estável','Divorciado(a)','Viúvo(a)']};
 const PCAMPOS=[['nome','Nome completo',2],['nascimento','Data de nascimento',1,'date'],['sexo','Sexo',1,'sel'],['estadocivil','Estado civil',1,'sel'],['cpf','CPF',1],['rg','RG',1],['situacao','Situação',1,'sel'],['telefone','Telefone (WhatsApp)',1],['email','E-mail',1],['cep','CEP',1],['endereco','Endereço (rua, número, complemento, bairro)',2],['cidade','Cidade / UF',1],['profissao','Profissão',1],['contato','Contato de emergência',2],['obs','Observações',2,'area']];
 function drawPacDet(){
-  if(perfil==='enf'){const pe=pacientes.find(x=>x.id===pcSel);$('#pcDet').innerHTML=pe?`<div class="box"><h2>${esc(pe.nome)}</h2><div id="evoBox"></div></div>`:'<div class="box"><p class="empty">Escolha um paciente na lista para escrever a evolução de enfermagem.</p></div>';drawEvo();return}
+  if(perfil==='enf'){const pe=pacientes.find(x=>x.id===pcSel);if(resNovo&&$('#resForm'))lerForm();$('#pcDet').innerHTML=pe?`<div class="box"><h2>${esc(pe.nome)}</h2><nav class="kits" id="pcEnfT" aria-label="Ficha">${[['evo','Evolução'],['exa','Exames e Bioimpedância']].map(([k,n])=>`<button type="button" data-pcenf="${k}" aria-pressed="${pcEnfAba===k}">${n}</button>`).join('')}</nav><div id="evoBox"${pcEnfAba==='evo'?'':' hidden'}></div><div id="resBox"${pcEnfAba==='exa'?'':' hidden'}></div></div>`:'<div class="box"><p class="empty">Escolha um paciente na lista para escrever a evolução de enfermagem.</p></div>';drawEvo();drawRes();return}
   if(typeof resNovo!=='undefined'&&resNovo&&$('#resForm'))lerForm();
   const p=pcNovo?{}:pacientes.find(x=>x.id===pcSel);
   if(!p){$('#pcDet').innerHTML=(typeof agMini==='function'&&PERFIS[perfil].includes('rec')?agMini():'')+'<div class="box"><p class="empty">Escolha um paciente na lista para ver o cadastro, ou cadastre um novo.</p></div>';return}

@@ -161,6 +161,9 @@ const assets={
     return{id,url:'/_blob/'+id,contentType:f.type,sizeBytes:f.size}},
   async delete(id){await sb.storage.from('arquivos').remove([id])}
 };
+const assetsEnf={...assets,async upload(f){const id=PX.clinica+'/exames/'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+    const {error}=await sb.storage.from('arquivos').upload(id,f,{contentType:f.type||'application/octet-stream',upsert:false});if(error)throw new Error('Não consegui enviar o arquivo');
+    return{id,url:'/_blob/'+id,contentType:f.type,sizeBytes:f.size}}};
 document.addEventListener('click',async e=>{const a=e.target.closest&&e.target.closest('a[href^="/_blob/"]');if(!a)return;e.preventDefault();
   const id=decodeURIComponent(a.getAttribute('href').slice(7)),w=window.open('','_blank');
   const {data,error}=await sb.storage.from('arquivos').createSignedUrl(id,300);
@@ -187,7 +190,9 @@ window.pxr={async use(nome){
   if(nome==='db')return db;
   if(nome==='user')return{isOwner:async()=>PX.dono,canEdit:async()=>PX.papel==='med'||PX.papel==='enf'};
   if(nome==='downloads')return downloads;
-  if(nome==='assets')return PX.papel==='med'?assets:null;
+  if(nome==='assets'){if(PX.papel==='med')return assets;if(PX.papel!=='enf')return null;
+    /* a enfermagem só anexa arquivo depois que o banco libera a pasta de exames do consultório (px_exames_enf) */
+    try{const {data}=await sb.rpc('px_exames_enf');return data===true?assetsEnf:null}catch(e){return null}}
   if(nome==='dictation')return ditado();
   return null}};
 
