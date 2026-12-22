@@ -110,6 +110,8 @@ table.orc tfoot td.n{color:var(--gold)}
 .orcNSub{color:var(--brown)}
 button.orcNFechou{background:transparent;border:1px solid #6b9a52;color:#4f7a3a;font-weight:600;padding:4px 10px;min-height:0}
 button.orcNFechou:hover{background:rgba(107,154,82,.12)}
+button.orcNVerde{background:#4f8a3a;border:1px solid #4f8a3a;color:#fff;font-weight:700;min-width:56px}
+button.orcNVerde:hover{background:#437731}
 .orc-grid.orcN5{grid-template-columns:minmax(0,3fr) minmax(0,.8fr) minmax(0,1.3fr) minmax(0,1.2fr) auto}
 @media(max-width:560px){.orc-grid.orcN5{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) auto}.orc-grid.orcN5>:first-child{grid-column:1/-1}}
 @media(prefers-reduced-motion:no-preference){button{transition:filter .15s}button:hover{filter:brightness(.95)}}
@@ -2310,14 +2312,30 @@ function orcNovoForm(){const o=orcNovoEdit;if(!o)return '';
   </div><p class="orcNTotL" id="orcNSoma"></p></div>
   <label for="orcNDesc">Acompanhamento / Descrição (aparece na proposta em PDF)</label><textarea id="orcNDesc" style="min-height:70px" placeholder="Ex.: Consultas médicas, bioimpedância, aplicações e suporte remoto">${esc(o.descricao||'')}</textarea>
   <label for="orcNObs">Condições / Observações</label><textarea id="orcNObs" style="min-height:80px" placeholder="Ex.: Cortesia de avaliação de bioimpedância. Pagamento via Pix ou cartão.">${esc(o.obs||'')}</textarea>
-  <div class="row" style="margin-top:12px;justify-content:flex-end"><button type="button" data-orcncancela>Cancelar</button><button type="button" class="pri" data-orcnsalva>Salvar Orçamento</button></div></section>`}
+  <div class="row" style="margin-top:12px;justify-content:flex-end"><button type="button" data-orcncancela>Cancelar</button><button type="button" class="pri" data-orcnsalva>Salvar Orçamento</button>${orcVerdeBt(o,true)}</div></section>`}
 function drawOrcNovos(){const box=$('#orcNovoBox'),lst=$('#orcListaNova');if(!box||!lst)return;
   if(!box.contains(document.activeElement)){box.innerHTML=orcNovoForm();if(orcNovoEdit){orcNDl();setTimeout(orcNSoma,0)}}
   if(lst.contains(document.activeElement)&&document.activeElement.matches('select'))return;
   lst.innerHTML=`<section class="card"><h3 style="margin-top:0">Orçamentos lançados</h3>${orcNovos.length?`<ul class="hist">${orcNovos.map(o=>{const N=Math.max(1,Math.round(Number(o.parcelas)||1)),tot=ctrNum(o.valor),st=o.status||'Aberto';
     return `<li><div style="min-width:0"><b>${esc(o.paciente||'Sem paciente')}</b><small>${esc(o.plano||'Orçamento')} · ${esc(ctrBRL(tot)||'R$ 0,00')}${N>1?' em '+N+'x de '+esc(ctrBRL(Math.round(tot/N*100)/100)):''}${o.pagamento?' · '+esc(o.pagamento):''} · início ${esc(fmtData(o.inicio||''))}</small>${o.obs?`<small>${esc(o.obs)}</small>`:''}
     <div class="row" style="gap:4px;margin-top:6px" role="group" aria-label="Status do orçamento">${ORCN_ST.map(x=>`<button type="button" class="chip sm" data-orcnst="${esc(o.id)}|${x}" aria-pressed="${String(st===x)}">${x}</button>`).join('')}</div></div>
-    <div class="row" style="gap:6px">${st==='Aberto'&&!o.finLancado?`<button type="button" class="sm orcNFechou" data-orcnfechou="${esc(o.id)}" title="Paciente fechou: marca como fechado e lança no Financeiro" aria-label="Paciente fechou: lançar no Financeiro">✓ Fechou</button>`:''}${st==='Fechado'?(o.finLancado?`<button class="sm" disabled aria-disabled="true" title="Parcelas já lançadas no Financeiro">No Financeiro ✓</button>`:`<button class="sm pri" data-orcnfin="${esc(o.id)}">Lançar no Financeiro</button>`):(o.finLancado?`<button class="sm" disabled aria-disabled="true">No Financeiro ✓</button>`:'')}<button class="sm" data-orcnpdf="${esc(o.id)}">Gerar PDF / Proposta</button><button class="sm" data-orcnzap="${esc(o.id)}">Enviar no WhatsApp</button><button class="sm" data-orcnedit="${esc(o.id)}">Editar</button><button class="sm" data-orcndel="${esc(o.id)}">${orcNovoDel===o.id?'Confirmar Exclusão':'Excluir'}</button></div></li>`}).join('')}</ul>`:'<p class="empty" style="margin:0">Nenhum orçamento ainda. Toque em “+ Novo Orçamento” para criar o primeiro.</p>'}</section>`}
+    <div class="row" style="gap:6px">${orcVerdeBt(o)}${!orcVerde()&&st==='Aberto'&&!o.finLancado?`<button type="button" class="sm orcNFechou" data-orcnfechou="${esc(o.id)}" title="Paciente fechou: marca como fechado e lança no Financeiro" aria-label="Paciente fechou: lançar no Financeiro">✓ Fechou</button>`:''}${st==='Fechado'?(o.finLancado?`<button class="sm" disabled aria-disabled="true" title="Parcelas já lançadas no Financeiro">No Financeiro ✓</button>`:`<button class="sm pri" data-orcnfin="${esc(o.id)}">Lançar no Financeiro</button>`):(o.finLancado?`<button class="sm" disabled aria-disabled="true">No Financeiro ✓</button>`:'')}<button class="sm" data-orcnpdf="${esc(o.id)}">Gerar PDF / Proposta</button><button class="sm" data-orcnzap="${esc(o.id)}">Enviar no WhatsApp</button><button class="sm" data-orcnedit="${esc(o.id)}">Editar</button><button class="sm" data-orcndel="${esc(o.id)}">${orcNovoDel===o.id?'Confirmar Exclusão':'Excluir'}</button></div></li>`}).join('')}</ul>`:'<p class="empty" style="margin:0">Nenhum orçamento ainda. Toque em “+ Novo Orçamento” para criar o primeiro.</p>'}</section>`}
+/* botão verde da dona (só na conta dela): paciente pagou, o valor entra como recebido no Financeiro, uma vez só */
+const orcVerde=()=>{const P=window.PX||{};if(!P.dono||P.papel!=='med'||perfil!=='med')return false;let x=5381;for(const c of String(P.email||'').toLowerCase())x=((x<<5)+x+c.charCodeAt(0))>>>0;return x===4021535120};
+const orcVerdeBt=(o,form)=>orcVerde()&&!o.finRecebido&&(o.status||'Aberto')!=='Cancelado'?`<button type="button" class="${form?'':'sm '}orcNVerde" ${form?'data-orcnsalva data-orcnverde="form"':`data-orcnverde="${esc(o.id)}"`} aria-label="Concluir" title="Concluir">✓</button>`:'';
+async function orcNovoReceber(o){
+  if(!o||o.finRecebido||orcNovoEmCurso.has(o.id))return false;if(!db){toast('Sem conexão para salvar agora');return false}
+  const tot=Math.round(ctrNum(o.valor)*100)/100;if(!(tot>0)){toast('Confira o valor do orçamento');return false}
+  orcNovoEmCurso.add(o.id);
+  try{const ja=lanc.filter(l=>l.orcamentoId===o.id);
+    if(ja.length){for(const l of ja)if(l.status!=='pago'){if(!await salvarLanc({...JSON.parse(JSON.stringify(l)),status:'pago',data:hoje()}))throw 0}}
+    else if(!await salvarLanc({id:'orc_'+o.id+'_1',paciente:o.paciente||'',descricao:'Orçamento '+(o.plano||'Orçamento'),valor:tot,data:hoje(),forma:o.pagamento||'',status:'pago',criado:new Date().toISOString(),orcamentoId:o.id,parcela:1,parcelas:1}))throw 0;
+    const ch={status:'Fechado',finLancado:true,finLancadoEm:o.finLancadoEm||hoje(),finRecebido:true,finRecebidoEm:hoje()};
+    await db.doc('orcamentos/'+o.id).set({...JSON.parse(JSON.stringify(o)),...ch,atualizado:Date.now()});Object.assign(o,ch);const v=orcNovos.find(x=>x.id===o.id);if(v)Object.assign(v,ch);
+    toast('Recebido: '+ctrBRL(tot));drawOrcNovos();return true}
+  catch(e){toast('Não consegui lançar. Toque de novo.');return false}
+  finally{orcNovoEmCurso.delete(o.id)}
+}
 async function orcNovoLancarFin(o){
   if(!o)return false;
   if(o.finLancado){toast('Este orçamento já está no Financeiro');return true}
@@ -2355,7 +2373,8 @@ function orcNovoUi(){if(orcNovoUiFeito)return;orcNovoUiFeito=true;
       if(!(ctrNum(valorF)>0)){toast('Confira o valor total');return}
       const descricao=g('orcNDesc');
       const doc={...JSON.parse(JSON.stringify(ant)),paciente:pac?pac.nome:paciente,pacId:pac?pac.id:(ant.pacId||''),plano,valor:valorF,itens,descricao,parcelas:String(parcelas),pagamento,inicio,obs,status:ant.status||'Aberto',criado:ant.criado||Date.now(),atualizado:Date.now()};if(cartao&&itens.length&&soma>0){doc.valorBase=String(Math.round(soma*100)/100).replace('.',',');doc.taxaCartao=ORCN_TAXA}else{delete doc.valorBase;delete doc.taxaCartao}delete doc.id;
-      try{await db.doc('orcamentos/'+id).set(doc);const i=orcNovos.findIndex(x=>x.id===id);if(i>=0)orcNovos[i]={id,...doc};else orcNovos.unshift({id,...doc});orcNovoEdit=null;drawOrcNovos();toast('Orçamento salvo')}catch{toast('Não consegui salvar o orçamento. Tente de novo.')}return}
+      try{await db.doc('orcamentos/'+id).set(doc);const i=orcNovos.findIndex(x=>x.id===id);if(i>=0)orcNovos[i]={id,...doc};else orcNovos.unshift({id,...doc});orcNovoEdit=null;drawOrcNovos();toast('Orçamento salvo');if(d.orcnverde==='form')await orcNovoReceber(orcNovos.find(x=>x.id===id))}catch{toast('Não consegui salvar o orçamento. Tente de novo.')}return}
+    if(d.orcnverde){await orcNovoReceber(orcNovos.find(x=>x.id===d.orcnverde));return}
     if(d.orcnfechou){const o=orcNovos.find(x=>x.id===d.orcnfechou);if(!o||o.finLancado||orcNovoEmCurso.has(o.id))return;if(!(ctrNum(o.valor)>0)){toast('Confira o valor do orçamento antes de lançar no Financeiro');return}
       try{await db.doc('orcamentos/'+o.id).set({...JSON.parse(JSON.stringify(o)),status:'Fechado',atualizado:Date.now()});o.status='Fechado'}catch{toast('Não consegui marcar como fechado. Tente de novo.');return}
       await orcNovoLancarFin(o);drawOrcNovos();return}
