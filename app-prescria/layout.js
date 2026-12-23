@@ -445,7 +445,7 @@ function enviarAbrir(v){
     Q('#pxEnvWa',d).onclick=()=>wa();
     Q('#pxEnvEmail',d).onclick=()=>em();
     Q('#pxEnvDois',d).onclick=()=>{wa();setTimeout(em,300)};
-    const sh=Q('#pxEnvShare',d);if(sh){const f=Q('#pxEnvFile',d);sh.onclick=()=>f.click();
+    const sh=Q('#pxEnvShare',d);if(sh){const f=Q('#pxEnvFile',d);sh.onclick=async()=>{const u=window.pxUltimoPdf,s=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,''),n=s(Q('#pxEnvNome',d).value).trim();if(u&&n&&Date.now()-u.t<18e5&&s(u.nome).includes(n)){try{await navigator.share({files:[u.f],text:Q('#pxEnvMsg',d).value})}catch(e){}return}f.click()};
       f.onchange=async()=>{const file=f.files[0];if(!file)return;const data={files:[file],text:Q('#pxEnvMsg',d).value};
         if(!navigator.canShare(data)){T('Este aparelho não compartilha arquivos. Use WhatsApp ou E-mail.');return}
         try{await navigator.share(data)}catch(e){}}}
@@ -3439,5 +3439,12 @@ const iv=setInterval(()=>{if(window.PX&&PX.pronto){desenha()}},1000);setTimeout(
 /* ===== Mut PrescrIA (23/12): celular ===== */
 (function(){
 if(window.__pxCel)return;window.__pxCel=1;
-const st=document.createElement('style');st.textContent='@media(max-width:900px){#pxVozFab{left:auto;right:14px}body.pxAberto #pxVozFab{display:none}#pxVencAviso{max-height:38vh;overflow:auto;box-sizing:border-box}body.pxAberto #pxVencAviso,body:has(#pxRxBarra) #pxVencAviso{display:none}#v-derma input,#v-derma select,#v-derma textarea,#v-derma label{max-width:100%;min-width:0;box-sizing:border-box}}';document.head.appendChild(st);
+const st=document.createElement('style');st.textContent='@media(max-width:900px){#pxVozFab{left:auto;right:14px}body.pxAberto #pxVozFab{display:none}#pxVencAviso{max-height:38vh;overflow:auto;box-sizing:border-box}body.pxAberto #pxVencAviso,body:has(#pxRxBarra) #pxVencAviso{display:none}#v-derma input,#v-derma select,#v-derma textarea,#v-derma label{max-width:100%;min-width:0;box-sizing:border-box}}#pxPacSug{display:none}@media(max-width:900px){#pxPacSug{display:flex;flex-direction:column;gap:6px;flex:1 1 100%}body:has(#pxRxBarra) #mutA1Pill{bottom:84px}body:has(#pxPronto) #mutA1Pill,body:has(#pxPronto) #pxVozFab,body:has(#pxPronto) #pxVencAviso,body.pxAberto #mutA1Pill{display:none!important}#v-receitas .chip{max-width:100%;white-space:normal;box-sizing:border-box}#pxPacSug button{text-align:left;min-height:44px;border-radius:10px;white-space:normal}}';document.head.appendChild(st);
+/* nomes do cadastro embaixo do campo Paciente: no iPhone a lista do navegador quase não aparece */
+const s0=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+function sug(){const i=document.getElementById('pac');if(!i)return;let b=document.getElementById('pxPacSug');const q=s0(i.value);const L=(window.pxApi&&pxApi.pacientes)||[];
+  const r=q.length<2||L.some(p=>s0(p.nome)===q)?[]:L.filter(p=>s0(p.nome).includes(q)).slice(0,5);if(!r.length){if(b)b.remove();return}
+  if(!b){b=document.createElement('div');b.id='pxPacSug';b.setAttribute('aria-label','Pacientes do cadastro');i.parentNode.insertAdjacentElement('afterend',b)}
+  b.innerHTML='';r.forEach(p=>{const x=document.createElement('button');x.type='button';x.textContent=p.nome;x.onclick=()=>{i.value=p.nome;i.dispatchEvent(new Event('input',{bubbles:true}));i.dispatchEvent(new Event('change',{bubbles:true}));const k=document.getElementById('pxPacSug');if(k)k.remove()};b.appendChild(x)})}
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='pac'&&innerWidth<=900)sug()});
 })();

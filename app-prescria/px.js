@@ -179,7 +179,21 @@ document.addEventListener('click',async e=>{const a=e.target.closest&&e.target.c
   if(w)w.location=data.signedUrl;else location.href=data.signedUrl},true);
 
 /* ---------- downloads ---------- */
-const downloads={async save({filename,data}){const u=URL.createObjectURL(data instanceof Blob?data:new Blob([data]));const a=document.createElement('a');a.href=u;a.download=filename||'arquivo';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000)}};
+/* no celular, além de baixar, o PDF pronto fica numa folha embaixo com Mandar, Abrir e Baixar: navegador de dentro de aplicativo costuma não mostrar o download */
+const noCelular=()=>innerWidth<=900&&(navigator.maxTouchPoints>0||matchMedia('(pointer:coarse)').matches);
+const dentroDeApp=()=>{const u=navigator.userAgent;return /iPhone|iPad|iPod/.test(u)?!navigator.standalone&&!/Version\/|CriOS|FxiOS|EdgiOS|OPT\//.test(u):/; wv\)/.test(u)};
+function baixaBlob(b,nome){const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=nome;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
+let folhaUrl='';
+function folhaPronta(b,nome){let d=document.getElementById('pxPronto');if(d)d.remove();if(folhaUrl)URL.revokeObjectURL(folhaUrl);folhaUrl=URL.createObjectURL(b);
+  let f=null;try{f=new File([b],nome,{type:b.type||'application/pdf'});if(!(navigator.canShare&&navigator.canShare({files:[f]})))f=null}catch(e){f=null}
+  window.pxUltimoPdf=f?{f,nome,t:Date.now()}:null;
+  d=document.createElement('div');d.id='pxPronto';d.setAttribute('role','status');
+  d.innerHTML=`<b>Seu PDF está pronto</b><p>${h(nome)}</p><div>${f?'<button type="button" class="pri" data-p="manda">Mandar ou Guardar</button>':''}<a class="pxPrA" target="_blank" rel="noopener" href="${folhaUrl}">Abrir PDF</a><button type="button" data-p="baixa">Baixar</button><button type="button" data-p="fecha">Fechar</button></div>`;
+  d.addEventListener('click',async e=>{const k=e.target.dataset&&e.target.dataset.p;if(k==='fecha')d.remove();else if(k==='baixa')baixaBlob(b,nome);else if(k==='manda'){try{await navigator.share({files:[f],title:nome})}catch(x){}}});
+  document.body.appendChild(d)}
+const cssPr=document.createElement('style');cssPr.textContent='#pxPronto{position:fixed;left:0;right:0;bottom:0;z-index:9500;background:var(--card,#fffdf8);color:var(--ink,#4a3322);border-top:2px solid var(--gold,#a8823a);border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -10px 30px rgba(60,40,20,.2);font:15px/1.4 Montserrat,system-ui,sans-serif}#pxPronto p{margin:4px 0 12px;font-size:13px;overflow-wrap:anywhere}#pxPronto div{display:flex;flex-wrap:wrap;gap:8px}#pxPronto button,#pxPronto .pxPrA{flex:1 1 40%;min-height:46px;display:flex;align-items:center;justify-content:center;border:1px solid var(--gold,#a8823a);border-radius:999px;background:transparent;color:inherit;font:600 14px Montserrat,sans-serif;text-decoration:none;box-sizing:border-box}#pxPronto .pri{flex-basis:100%;background:var(--gold,#a8823a);color:#fff}@media print{#pxPronto{display:none}}';document.head.appendChild(cssPr);
+const downloads={async save({filename,data}){if(noCelular()){const b=data instanceof Blob?data:new Blob([data]);if(/\.pdf$/i.test(filename||'')){folhaPronta(b,filename);if(dentroDeApp())return}}
+  const u=URL.createObjectURL(data instanceof Blob?data:new Blob([data]));const a=document.createElement('a');a.href=u;a.download=filename||'arquivo';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000)}};
 
 /* ---------- ditado (navegador) ---------- */
 function ditado(){const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R)return null;
