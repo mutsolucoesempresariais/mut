@@ -2547,7 +2547,7 @@ function lembTexto(a){const L=lembC(),dt=String(a.data||'');
 const lembAmanha=()=>addDias(hoje(),1);
 function lembTag(a){if(a.status==='cancelado')return '';const c=a.confirmacao;
   if(c==='Confirmado')return '<span class="tag ok">Confirmado</span>';if(c==='Desmarcado')return '<span class="tag pend">Desmarcado</span>';
-  if(a.data!==lembAmanha())return '';
+  if(a.data!==lembAmanha()&&a.data!==hoje())return '';
   return `<span class="tag lembP">${a.lembEnviado?'Sem Resposta':'Lembrete Pendente'}</span><span class="lembBt"><button class="sm" data-lembcp="${esc(a.id)}">Copiar Lembrete</button><button class="sm" data-lembok="${esc(a.id)}">Confirmou</button><button class="sm" data-lembno="${esc(a.id)}">Desmarcou</button></span>`}
 function lembCfgDraw(){let el=$('#lembCfg');const v=$('#v-cfg');if(!v)return;if(!el){el=document.createElement('section');el.id='lembCfg';el.className='box';v.appendChild(el)}
   if(el.contains(document.activeElement))return;const L=lembC();
