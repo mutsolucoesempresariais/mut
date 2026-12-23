@@ -113,7 +113,10 @@ async function sair(){try{Object.keys(localStorage).filter(k=>k.startsWith('px-r
 /* ---------- banco no formato que a página usa ---------- */
 const cache={},ouvintes={},carregando={};
 const snap=lista=>({docs:lista.map(r=>({id:r.id,exists:true,data:()=>JSON.parse(JSON.stringify(r.data))})),size:lista.length,empty:!lista.length});
+/* dinheiro é só da conta da médica: no login da enfermagem o app nem pede estes dados (além da trava do banco) */
+const SO_MED=['financeiro','caixa','contas_fixas','est_custo','orcamentos'],SO_MED_DOC=['config/nfse','config/orcPrecos'];
 async function buscar(col){
+  if(PX.papel==='enf'&&SO_MED.includes(col))return[];
   if(col==='planos'&&PX.papel==='enf'){const {data,error}=await sb.rpc('px_planos_enf');if(error)throw error;return data||[]}
   let tudo=[],de=0;
   for(;;){const {data,error}=await sb.from('docs').select('id,data').eq('clinica_id',PX.clinica).eq('col',col).order('id').range(de,de+999);
@@ -144,7 +147,7 @@ const db={
   }},
   doc(p){const [col,id]=caminho(p);return{
     id,
-    async get(){const {data,error}=await sb.from('docs').select('data').eq('clinica_id',PX.clinica).eq('col',col).eq('id',id).maybeSingle();if(error)throw error;return{id,exists:!!data,data:()=>data?JSON.parse(JSON.stringify(data.data)):undefined}},
+    async get(){if(PX.papel==='enf'&&(SO_MED.includes(col)||SO_MED_DOC.includes(p)))return{id,exists:false,data:()=>undefined};const {data,error}=await sb.from('docs').select('data').eq('clinica_id',PX.clinica).eq('col',col).eq('id',id).maybeSingle();if(error)throw error;return{id,exists:!!data,data:()=>data?JSON.parse(JSON.stringify(data.data)):undefined}},
     async set(d,op){let dado=JSON.parse(JSON.stringify(d??{}));
       if(col==='planos'&&PX.papel==='enf'){const {error}=await sb.rpc('px_marcar_enf',{pid:id,feitas:dado.feitas||{}});if(error)throw error;logo(col);return}
       if(op&&op.merge){const at=await this.get();if(at.exists)dado={...at.data(),...dado}}
