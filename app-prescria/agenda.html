@@ -9,7 +9,7 @@
 <meta property="og:site_name" content="Mut PrescrIA">
 <meta property="og:title" content="Sua agenda · Dra. Fernanda Cabral">
 <meta property="og:description" content="Datas e horários das suas consultas no consultório da Dra. Fernanda Cabral.">
-<meta property="og:image" content="https://prescria-sistema.netlify.app/agenda-logo.png">
+<meta property="og:image" content="https://mutsolucoesempresariais.github.io/mut/app-prescria/agenda-logo.png">
 <meta property="og:type" content="website">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=Lato:wght@400;700&display=swap" rel="stylesheet">
@@ -84,15 +84,10 @@ function link(it){
   var d=it.data.replace(/-/g,''),dates,m=/^(\d{2}):(\d{2})$/.exec(it.hora||'');
   if(m){var h=+m[1]+1;dates=d+'T'+m[1]+m[2]+'00/'+d+'T'+p2(h)+m[2]+'00'}
   else{var x=new Date(it.data+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+1);dates=d+'/'+x.toISOString().slice(0,10).replace(/-/g,'')}
-  var q='action=TEMPLATE&text='+encodeURIComponent((it.tipo==='Consulta'?'Consulta':'Aplicação')+' – Dra. Fernanda Cabral')+'&dates='+encodeURIComponent(dates)+'&ctz='+encodeURIComponent('America/Manaus')+'&location='+encodeURIComponent(LOCAL)+'&details='+encodeURIComponent(DET);
+  var q='action=TEMPLATE&text='+encodeURIComponent('Atendimento – Dra. Fernanda Cabral')+'&dates='+encodeURIComponent(dates)+'&ctz='+encodeURIComponent('America/Manaus')+'&location='+encodeURIComponent(LOCAL)+'&details='+encodeURIComponent(DET);
   return 'https://calendar.google.com/calendar/render?'+q}
 function falha(t){box.innerHTML='<p class="msg">'+esc(t)+'</p>'}
-var t=new URLSearchParams(location.search).get('t')||'';
-var cfg=window.PX_CFG||{};
-if(!/^[a-f0-9]{32,64}$/.test(t)){falha('Este link não está completo. Peça um novo link pelo WhatsApp do consultório.');return}
-if(!cfg.url||!cfg.key){falha('Não foi possível abrir a agenda agora. Tente de novo em instantes.');return}
-fetch(cfg.url.replace(/\/$/,'')+'/rest/v1/rpc/px_agenda_ver',{method:'POST',headers:{'Content-Type':'application/json',apikey:cfg.key,Authorization:'Bearer '+cfg.key},body:JSON.stringify({t:t})})
-.then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(a){
+function mostra(a){
   if(!a||!a.itens){falha('Esta agenda não foi encontrada. Peça um novo link pelo WhatsApp do consultório.');return}
   var H1=document.querySelector('h1'),SB=document.querySelector('.sub');
   if(a.estado==='naofechou'){
@@ -104,12 +99,25 @@ fetch(cfg.url.replace(/\/$/,'')+'/rest/v1/rpc/px_agenda_ver',{method:'POST',head
   if(!it.length){box.innerHTML=CARTA+'<p class="msg">As datas aparecem aqui assim que forem marcadas.</p>';return}
   var per=fD(it[0].data)+(it.length>1?' a '+fD(it[it.length-1].data):'');
   var html=CARTA+'<div class="who"><div><span>PACIENTE</span><strong>'+esc(a.nome)+'</strong></div><div><span>PERÍODO</span><strong>'+esc(per)+'</strong></div></div><ol>';
-  it.forEach(function(x,i){var w=SEM[new Date(x.data+'T12:00:00Z').getUTCDay()],tp=x.tipo==='Consulta'?'Consulta':'Aplicação';
-    html+='<li><span class="n">'+(i+1)+'º</span><span class="d">'+fD(x.data)+'<small>'+w+' · '+tp+'</small></span><span class="h">'+esc(hTx(x.hora))+'</span><a class="add" href="'+esc(link(x))+'" target="_blank" rel="noopener" aria-label="Salvar '+fD(x.data)+' na agenda">Salvar</a></li>'});
+  it.forEach(function(x,i){var w=SEM[new Date(x.data+'T12:00:00Z').getUTCDay()];
+    html+='<li><span class="n">'+(i+1)+'º</span><span class="d">'+fD(x.data)+'<small>'+w+'</small></span><span class="h">'+esc(hTx(x.hora))+'</span><a class="add" href="'+esc(link(x))+'" target="_blank" rel="noopener" aria-label="Salvar '+fD(x.data)+' na agenda">Salvar</a></li>'});
   html+='</ol><p class="hint">Toque em <b>Salvar</b> ao lado de cada data para guardar no calendário do seu celular.</p><p class="note">Se não puder vir em alguma data, me avise com antecedência que a gente remarca.</p>';
   box.innerHTML=html;
   if(a.nome)document.title='Sua agenda · '+a.nome;
-}).catch(function(){falha('Não foi possível abrir a agenda agora. Tente de novo em instantes.')});
+}
+var t=new URLSearchParams(location.search).get('t')||'';
+var cfg=window.PX_CFG||{};
+/* link com as datas dentro dele (depois do #): só primeiro nome, dia e horário */
+function doLink(){var p=location.hash.replace(/^#a=/,'').split('.'),n='';if(!/^#a=/.test(location.hash)||p.length<2||p.length>81)return null;
+  try{n=decodeURIComponent(p[0])}catch(e){return null}if(!/^[\p{L}'’-]{0,30}$/u.test(n))return null;var it=[];
+  for(var i=1;i<p.length;i++){var m=/^(\d\d)(\d\d)(\d\d)(?:([01]\d|2[0-3])([0-5]\d))?$/.exec(p[i]);if(!m)return null;var d='20'+m[1]+'-'+m[2]+'-'+m[3],x=new Date(d+'T12:00:00Z');if(isNaN(x)||x.toISOString().slice(0,10)!==d)return null;it.push({data:d,hora:m[4]?m[4]+':'+m[5]:''})}
+  return{nome:n,itens:it}}
+window.addEventListener('hashchange',function(){location.reload()});
+if(!t&&location.hash){var dl=doLink();if(dl){mostra(dl);return}}
+if(!/^[a-f0-9]{32,64}$/.test(t)){falha('Este link não está completo. Peça um novo link pelo WhatsApp do consultório.');return}
+if(!cfg.url||!cfg.key){falha('Não foi possível abrir a agenda agora. Tente de novo em instantes.');return}
+fetch(cfg.url.replace(/\/$/,'')+'/rest/v1/rpc/px_agenda_ver',{method:'POST',headers:{'Content-Type':'application/json',apikey:cfg.key,Authorization:'Bearer '+cfg.key},body:JSON.stringify({t:t})})
+.then(function(r){if(!r.ok)throw 0;return r.json()}).then(mostra).catch(function(){falha('Não foi possível abrir a agenda agora. Tente de novo em instantes.')});
 })();
 </script>
 </body>
