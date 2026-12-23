@@ -62,7 +62,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .chip{background:var(--gold);color:#fff;border-radius:999px;padding:4px 6px 4px 12px;font-size:14px;font-weight:600;display:flex;gap:4px;align-items:center}
 .chip button{min-height:28px;padding:0 8px;border:0;background:transparent;color:inherit}
 dialog{border:0;border-radius:16px;padding:0;width:min(560px,94vw);background:var(--card);color:var(--ink)}
-#dlgP{max-height:90vh;overflow:auto}#dlgP .dlgPe{position:sticky;bottom:0;background:var(--card);padding:10px 0 2px}
+#dlgP{max-height:90vh;overflow:auto}#pNomeSug{margin-top:8px}#pNomeSug .pnL{display:flex;flex-direction:column;gap:6px;max-height:236px;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:2px}#pNomeSug .pnL button{flex:none;width:100%;text-align:left;min-height:44px;border-radius:10px;white-space:normal;padding:8px 12px}#pNomeSug .pnL small{color:var(--mut)}#pNomeTem{margin-top:10px;padding:12px;border:1px solid var(--gold);border-radius:10px}#pNomeTem p{margin:0 0 8px}#dlgP .dlgPe{position:sticky;bottom:0;background:var(--card);padding:10px 0 2px}
 dialog::backdrop{background:rgba(40,28,18,.55)}
 dialog form{padding:20px}
 .pxCtrl{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--brown);color:#fff;border-radius:16px;padding:14px 16px}
@@ -590,7 +590,7 @@ h3.agdia{margin:0 0 6px;font-size:16px}
 
 <dialog id="dlgP"><form method="dialog" id="frmP" novalidate>
   <h2 id="dlgPT">Novo paciente</h2>
-  <label for="pNome">Nome do paciente</label><input id="pNome" required>
+  <label for="pNome">Nome do paciente</label><input id="pNome" required autocomplete="off"><div id="pNomeSug" aria-label="Pacientes do cadastro" hidden></div><div id="pNomeTem" role="status" hidden></div>
   <label for="pPlano">Plano (ex.: Protocolo injetável semanal · 4 aplicações)</label><input id="pPlano">
   <label for="pObs">Observação (pausa, combinado, etc.)</label><input id="pObs">
   <p class="note" style="margin:12px 0 0">Orçamento (opcional): se preencher o valor, ele fica salvo junto no plano e aparece também na aba Orçamentos.</p>
@@ -729,7 +729,7 @@ h3.agdia{margin:0 0 6px;font-size:16px}
 <script src="px.js?v=20261223d"></script>
 <script src="forge.min.js?v=20261221f"></script>
 <script src="birdid.js?v=20261221f"></script>
-<script src="layout.js?v=20261223f"></script>
+<script src="layout.js?v=20261223g"></script>
 <script src="contas.js?v=20261222a"></script>
 <script src="saida.js?v=20261223a"></script>
 <script src="ia.js?v=20261221f"></script>
@@ -1791,7 +1791,30 @@ document.addEventListener('click',async e=>{
 function abrirPac(p){editPac=p?p.id:null;$('#dlgPT').textContent=p?'Editar paciente':'Novo paciente';$('#pNome').value=p?.nome||'';$('#pPlano').value=p?.plano||'';$('#pObs').value=p?.obs||'';
   const oc=p&&p.orcamento||{};$('#pValor').value=oc.valorTotal||'';$('#pParc').value=oc.parcelas||'';$('#pPag').value=oc.formaPagamento||'';
   if(!$('#pValor').value&&p){const esp=orcNovos.find(o=>o.id==='plano_'+p.id);if(esp){$('#pValor').value=esp.valor||'';$('#pParc').value=esp.parcelas||'';$('#pPag').value=esp.pagamento||''}}
-  $('#dlgP').showModal();setTimeout(()=>{try{$('#pNome').focus()}catch(x){}},50)}
+  pOutro='';$('#dlgP').showModal();pNomeVe();setTimeout(()=>{try{$('#pNome').focus()}catch(x){}},50)}
+/* 23/12: o nome do plano vem do cadastro: lista própria para tocar (a do navegador falha no iPhone), pelo som e sem acento. Nome novo continua podendo ser digitado. */
+let pOutro='',pNomeT=0;
+const pCad=n=>{const q=norm(n);if(!q)return null;return pacientes.find(x=>norm(x.nome)===q)||(window.pxAcharPac?window.pxAcharPac(n):null)};
+const pPlanoDe=n=>{const q=norm(n);if(!q)return null;const c=pCad(n);return planos.find(x=>norm(x.nome)===q)||(c&&planos.find(x=>pCad(x.nome)===c))||null};
+function pNomeVe(){
+  const i=$('#pNome'),b=$('#pNomeSug'),tem=$('#pNomeTem');if(!i||!b||!tem)return;clearTimeout(pNomeT);
+  const raw=i.value.trim(),q=norm(raw),exato=!!q&&pacientes.some(x=>norm(x.nome)===q);
+  const jaTem=editPac?null:pPlanoDe(raw);tem.hidden=!jaTem||pOutro===q;
+  if(!tem.hidden)tem.innerHTML=`<p><b>${esc(jaTem.nome)}</b> já tem plano${jaTem.plano?': '+esc(jaTem.plano):''}.</p><button type="button" class="pri" data-pnabre="${esc(jaTem.id)}">Abrir o Plano</button> <button type="button" data-pnoutro="1">Criar Outro Plano</button>`;
+  if(exato||(editPac&&(!raw||raw===(P(editPac)||{}).nome))){b.hidden=true;b.innerHTML='';return}
+  if(!pacientes.length){b.hidden=false;b.innerHTML='<p class="note">Procurando os pacientes do cadastro…</p>';if($('#dlgP').open)pNomeT=setTimeout(pNomeVe,500);return}
+  const L=!raw?pacientes.filter(x=>x.nome):(window.pxBuscaPacs?window.pxBuscaPacs(raw,pacientes):pacientes.filter(x=>norm(x.nome).includes(q)));
+  const com=new Set(planos.map(x=>pCad(x.nome)).filter(Boolean));
+  b.hidden=false;b.innerHTML=`<p class="note">${!raw?'Toque no nome do paciente ou digite para procurar.':L.length?'Toque no nome para usar o do cadastro.':'Nenhum paciente do cadastro com esse nome. Se for paciente novo, é só salvar.'}</p>`+(L.length?`<div class="pnL">${L.map(x=>`<button type="button" data-pnome="${esc(x.id)}">${esc(x.nome)}${com.has(x)?' <small>· já tem plano</small>':''}</button>`).join('')}</div>`:'');
+}
+$('#pNome').addEventListener('input',pNomeVe);
+$('#dlgP').addEventListener('close',()=>clearTimeout(pNomeT));
+$('#dlgP').addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.pnome){const x=pacientes.find(y=>y.id===t.dataset.pnome),i=$('#pNome');if(!x)return;i.value=x.nome;i.dispatchEvent(new Event('input',{bubbles:true}));i.dispatchEvent(new Event('change',{bubbles:true}));try{i.blur()}catch(_){}return}
+  if(t.dataset.pnabre){const id=t.dataset.pnabre;$('#dlgP').close();ptab=id;drawPlanos();return}
+  if(t.dataset.pnoutro){pOutro=norm($('#pNome').value);pNomeVe();toast('Pode salvar: será outro plano para a mesma pessoa')}
+});
 async function planoEspelhaOrc(p){/* espelha o orçamento do plano na coleção orcamentos (id fixo plano_<id do plano>) */
   const oc=p.orcamento||{};if(!db||!(ctrNum(oc.valorTotal)>0))return;
   const id='plano_'+p.id,ant=orcNovos.find(o=>o.id===id)||{};
@@ -1800,7 +1823,9 @@ async function planoEspelhaOrc(p){/* espelha o orçamento do plano na coleção 
 $('#novoPac').addEventListener('click',()=>abrirPac(null));
 let frmPSalvando=false;
 $('#frmP').addEventListener('submit',async e=>{
-  e.preventDefault();if(frmPSalvando)return;const nome=$('#pNome').value.trim();if(!nome){toast('Escreva o nome do paciente');try{$('#pNome').focus()}catch(x){}return}
+  e.preventDefault();if(frmPSalvando)return;let nome=$('#pNome').value.trim();if(!nome){toast('Escreva o nome do paciente');try{$('#pNome').focus()}catch(x){}return}
+  if(!editPac){const c=pacientes.filter(x=>norm(x.nome)===norm(nome));if(c.length===1)nome=c[0].nome;
+    if(pOutro!==norm(nome)&&pPlanoDe(nome)){pNomeVe();toast('Essa pessoa já tem plano. Escolha abrir o plano ou criar outro.');try{$('#pNomeTem').scrollIntoView({block:'nearest'})}catch(x){}return}}
   const base=editPac&&P(editPac)?copia(P(editPac)):{id:editPac||'p'+Date.now().toString(36),sessoes:[],feitas:{},orcamento:{itens:[]}};
   base.nome=nome;base.plano=$('#pPlano').value.trim();base.obs=$('#pObs').value.trim();
   const valor=$('#pValor').value.trim(),parc=$('#pParc').value.trim(),pag=$('#pPag').value;

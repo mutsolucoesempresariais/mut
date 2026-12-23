@@ -2298,6 +2298,7 @@ function acharPac(n){const L=(window.pxApi&&pxApi.pacientes)||[];const nm=s=>Str
   const ex=L.find(x=>nm(x.nome)===k);if(ex)return ex;const v=L.filter(x=>{const m=nm(x.nome);return m&&(m.startsWith(k+' ')||k.startsWith(m+' '))});if(v.length)return v.length===1?v[0]:null;
   /* nome curto do plano ("Ana Souza") e nome completo do cadastro ("Ana Maria Souza"): só vale com nome e sobrenome e se for uma pessoa só */
   const a=k.split(' ');if(a.length<2)return null;const w=L.filter(x=>{const b=nm(x.nome).split(' ');return b[0]===a[0]&&a.every(z=>b.includes(z))});return w.length===1?w[0]:null}
+window.pxAcharPac=acharPac;
 const mesmoPac=(a,b)=>{if(a===b)return true;const x=acharPac(a);return !!x&&x===acharPac(b)};
 /* o tratamento inteiro, da primeira à última data: sessões do plano (as feitas também) e agenda. No mesmo dia, vale o horário da agenda.
    Sem plano com data, começa na sequência de aplicações da agenda (até 35 dias entre uma e outra). Falta marcada e cancelado não entram. */
