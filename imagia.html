@@ -111,7 +111,7 @@ function show(slug,scroll){
   <p class="lead">${esc(D.segNote)}</p>
   <div class="row"><a class="btn" href="${esc(s.link)}">Testar o Elite grátis por 5 dias</a></div>
   <div class="steps">${D.steps.map(([a,b])=>`<div><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join('')}</div>
- </div><video src="${esc(s.video)}" controls playsinline preload="metadata"></video></div>
+ </div><video src="${esc(s.video)}" poster="mut-capa-video.jpg" controls playsinline preload="metadata"></video></div>
  <div class="feats">${s.feats.map(f=>`<div class="feat"><img src="${esc(f.img)}" alt="${esc(f.t)}" loading="lazy"><h3>${esc(f.t)}</h3><p>${esc(f.d)}</p></div>`).join('')}</div>
  <h2 style="font-size:36px;margin-top:10px">Planos com valor de lançamento</h2><p class="lead">Teste o plano Elite grátis por 5 dias e escolha depois. Pagamento no Pix ou no cartão de crédito.</p><p class="lead">Os valores em destaque são do plano anual. O plano mensal custa o valor do anual mais R$ 100 por mês.</p>
  <div class="plans">${D.plans.map(p=>`<div class="plan"><h3>${esc(p[0].toUpperCase())}</h3><div class="p">${esc(p[1])} <small>${esc(p[2])}</small></div>${p[4]?`<div class="p" style="font-size:38px">${esc(p[4])} <small>${esc(p[5])}</small></div>`:''}<p class="o">${esc(p[3]||'')}</p></div>`).join('')}</div>
