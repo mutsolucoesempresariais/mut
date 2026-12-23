@@ -6,6 +6,17 @@ const PX=window.PX={pronto:false,papel:null,dono:false,clinica:null,email:'',nom
 const TERMOS_VERSAO='rascunho-2026-12';const fmtD=v=>{try{return new Date(v).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric'})}catch{return ''}};
 const NOMEPAPEL={med:'Médico(a)',enf:'Enfermagem',rec:'Recepção'};
 const h=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* 23/12: achar o nome pelo som. "Luis" acha Luiz; "Cátia" acha Kátia; separado ou junto dá no mesmo. Não muda nome nenhum no cadastro. */
+const somP=w=>w.replace(/ph/g,'f').replace(/th/g,'t').replace(/[sc]h/g,'x').replace(/lh/g,'li').replace(/nh/g,'ni').replace(/y/g,'i').replace(/w/g,'v').replace(/g(?=[ei])/g,'j').replace(/gu(?=[ei])/g,'g').replace(/c(?=[ei])/g,'s').replace(/qu(?=[ei])/g,'k').replace(/[cq]/g,'k').replace(/z/g,'s').replace(/h/g,'').replace(/m(?=[^aeiou]|$)/g,'n').replace(/e/g,'i').replace(/o/g,'u').replace(/(.)\1+/g,'$1');
+const somL=s=>String(s||'').toLowerCase().replace(/ç/g,'s').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z\s]/g,' ').split(/\s+/).filter(w=>w&&!/^(d[aeo]s?|e)$/.test(w)).map(somP).filter(Boolean);
+const junto=l=>l.join('').replace(/(.)\1+/g,'$1');
+function dist(a,b){let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[b.length]}
+/* devolve {som:[...],quase:[...]}: "som" soa igual; "quase" só vem quando nada soa igual */
+window.pxAchaNome=function(lista,q){const Q=somL(q),k=junto(Q),som=[],quase=[];if(k.length<3)return{som,quase};
+  const N=(lista||[]).filter(p=>p&&p.nome).map(p=>[p,somL(p.nome)]);
+  N.forEach(([p,w])=>{if(w.some((_,i)=>junto(w.slice(i)).startsWith(k))||(Q.length>1&&Q.every(x=>w.some(y=>y.startsWith(x)))))som.push(p)});
+  if(!som.length&&k.length>=6){const lim=k.length>=10?2:1;N.forEach(([p,w])=>{if(w.some((_,i)=>{const n=junto(w.slice(i));for(let d=-1;d<=1;d++)if(n.length>=k.length+d&&dist(k,n.slice(0,k.length+d))<=lim)return true;return false}))quase.push(p)})}
+  return{som,quase}};
 window.PX_CIDADE='';window.PX_LOGO='data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="480" height="40" viewBox="0 0 480 40"></svg>');
 let prontoRes;const prontoP=new Promise(r=>prontoRes=r);
 const PX_H=String(location.hash||'');const PX_REC=/type=recovery/.test(PX_H);const PX_ERR=/error_code=/.test(PX_H);
@@ -116,7 +127,7 @@ function primeiroNome(n){return String(n||'').replace(/^(dra?\.?|doutora?)\s+/i,
 async function sair(){try{Object.keys(localStorage).filter(k=>k.startsWith('px-rasc-')).forEach(k=>localStorage.removeItem(k))}catch{}try{await sb.auth.signOut()}catch{}try{localStorage.removeItem('perfil')}catch{}location.reload()}
 
 /* ---------- banco no formato que a página usa ---------- */
-const cache={},ouvintes={},carregando={};
+const cache={},cacheSig={},ouvintes={},carregando={};
 const snap=lista=>({docs:lista.map(r=>({id:r.id,exists:true,data:()=>JSON.parse(JSON.stringify(r.data))})),size:lista.length,empty:!lista.length});
 /* dinheiro é só da conta da médica: no login da enfermagem o app nem pede estes dados (além da trava do banco) */
 const SO_MED=['financeiro','caixa','contas_fixas','est_custo','orcamentos'],SO_MED_DOC=['config/nfse','config/orcPrecos'];
@@ -128,19 +139,25 @@ async function buscar(col){
     if(error)throw error;tudo=tudo.concat(data||[]);if(!data||data.length<1000)break;de+=1000}
   return tudo;
 }
+/* 23/12: a conferência de minuto em minuto e a volta para a tela só redesenham quando o dado mudou de verdade.
+   Antes redesenhavam sempre: a tela tremia, o teclado fechava e os Sinais Vitais fechavam no meio da digitação.
+   "forca" = redesenha mesmo igual: depois de gravar aqui, depois de um erro e na virada do dia. */
+const visto={},forca={};
 async function recarregar(col){
   if(!ouvintes[col]||!ouvintes[col].size)return;
   if(carregando[col]){carregando[col].de_novo=true;return}
   carregando[col]={};
-  try{do{carregando[col].de_novo=false;cache[col]=await buscar(col);ouvintes[col].forEach(o=>{try{o.ok(snap(cache[col]))}catch(e){console.error(e)}})}while(carregando[col].de_novo)}
+  try{do{carregando[col].de_novo=false;const f=forca[col];forca[col]=false;let novo;try{novo=await buscar(col)}catch(e){forca[col]=true;throw e}const j=JSON.stringify(novo);cache[col]=novo;if(!f&&visto[col]===j)continue;visto[col]=j;
+    ouvintes[col].forEach(o=>{try{o.ok(snap(cache[col]))}catch(e){console.error(e)}})}while(carregando[col].de_novo)}
   catch(e){ouvintes[col].forEach(o=>{try{o.erro&&o.erro(e)}catch{}})}
   finally{delete carregando[col]}
 }
-const tempo={};function logo(col){clearTimeout(tempo[col]);tempo[col]=setTimeout(()=>recarregar(col),150)}
+const tempo={};function logo(col,f){if(f===true)forca[col]=true;clearTimeout(tempo[col]);tempo[col]=setTimeout(()=>recarregar(col),150)}
 function ouvirMudancas(){
-  try{sb.channel('docs-'+PX.clinica).on('postgres_changes',{event:'*',schema:'public',table:'docs',filter:'clinica_id=eq.'+PX.clinica},p=>{const c=(p.new&&p.new.col)||(p.old&&p.old.col);if(c)logo(c);else Object.keys(ouvintes).forEach(logo)}).subscribe()}catch(e){console.error(e)}
-  addEventListener('focus',()=>Object.keys(ouvintes).forEach(logo));
-  setInterval(()=>{if(document.visibilityState==='visible')Object.keys(ouvintes).forEach(logo)},60000);
+  try{sb.channel('docs-'+PX.clinica).on('postgres_changes',{event:'*',schema:'public',table:'docs',filter:'clinica_id=eq.'+PX.clinica},p=>{const c=(p.new&&p.new.col)||(p.old&&p.old.col);if(c)logo(c);else Object.keys(ouvintes).forEach(c=>logo(c))}).subscribe()}catch(e){console.error(e)}
+  let dia=new Date().toDateString();const todos=()=>{const d=new Date().toDateString(),virou=d!==dia;dia=d;Object.keys(ouvintes).forEach(c=>logo(c,virou))};
+  addEventListener('focus',todos);
+  setInterval(()=>{if(document.visibilityState==='visible')todos()},60000);
 }
 function caminho(p){const i=String(p).indexOf('/');if(i<1)throw new Error('caminho inválido');return [p.slice(0,i),p.slice(i+1)]}
 const db={
@@ -154,11 +171,11 @@ const db={
     id,
     async get(){if(PX.papel==='enf'&&(SO_MED.includes(col)||SO_MED_DOC.includes(p)))return{id,exists:false,data:()=>undefined};const {data,error}=await sb.from('docs').select('data').eq('clinica_id',PX.clinica).eq('col',col).eq('id',id).maybeSingle();if(error)throw error;return{id,exists:!!data,data:()=>data?JSON.parse(JSON.stringify(data.data)):undefined}},
     async set(d,op){let dado=JSON.parse(JSON.stringify(d??{}));
-      if(col==='planos'&&PX.papel==='enf'){const {error}=await sb.rpc('px_marcar_enf',{pid:id,feitas:dado.feitas||{}});if(error)throw error;logo(col);return}
+      if(col==='planos'&&PX.papel==='enf'){const {error}=await sb.rpc('px_marcar_enf',{pid:id,feitas:dado.feitas||{}});if(error)throw error;logo(col,true);return}
       if(op&&op.merge){const at=await this.get();if(at.exists)dado={...at.data(),...dado}}
-      const {error}=await sb.from('docs').upsert({clinica_id:PX.clinica,col,id,data:dado,atualizado:new Date().toISOString()},{onConflict:'clinica_id,col,id'});if(error)throw error;logo(col)},
+      const {error}=await sb.from('docs').upsert({clinica_id:PX.clinica,col,id,data:dado,atualizado:new Date().toISOString()},{onConflict:'clinica_id,col,id'});if(error)throw error;logo(col,true)},
     async update(d){const at=await this.get();if(!at.exists)throw new Error('não existe');return this.set({...at.data(),...d})},
-    async delete(){const {error}=await sb.from('docs').delete().eq('clinica_id',PX.clinica).eq('col',col).eq('id',id);if(error)throw error;logo(col)}
+    async delete(){const {error}=await sb.from('docs').delete().eq('clinica_id',PX.clinica).eq('col',col).eq('id',id);if(error)throw error;logo(col,true)}
   }}
 };
 
@@ -468,6 +485,7 @@ const RL='px-rasc-',DIA=864e5;let rasc={},rUid='',rTempo=null,rPronto=false;cons
 const NAO=['password','file','checkbox','radio','button','submit','reset','hidden','range','color','image'];
 function rChave(el){
   if(!el||!el.tagName||!/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))return null;
+  if(el.id==='perfil')return null;
   if(el.tagName==='INPUT'&&NAO.includes((el.type||'').toLowerCase()))return null;
   if(el.closest('#pxGate,#pxDlg,[data-nosave]'))return null;
   let p='',n=el;
@@ -485,7 +503,7 @@ function limparEm(box){if(!box)return;const ks=[],els=[...box.querySelectorAll('
 const BOTAO_FIM=/^\s*(salvar|atualizar|usar|imprimir|gerar|assinar|enviar|lançar|registrar|cancelar|fechar|limpar|excluir|apagar|descartar)/i;
 let rPassT=null;function repassar(){clearTimeout(rPassT);rPassT=setTimeout(devolver,250)}
 function devolver(){if(!rPronto||!Object.keys(rasc).length)return;let n=0;
-  document.querySelectorAll('input,textarea,select').forEach(el=>{if(voltou.has(el))return;const k=rChave(el);const d=k&&rasc[k];if(!d||el.value!==d.b||d.v===d.b)return;
+  document.querySelectorAll('input,textarea,select').forEach(el=>{if(voltou.has(el)||el===document.activeElement)return;const k=rChave(el);const d=k&&rasc[k];if(!d||el.value!==d.b||d.v===d.b)return;
     if(el.tagName==='SELECT'&&![...el.options].some(o=>o.value===d.v))return;
     base.set(el,d.b);voltou.add(el);el.value=d.v;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));n++});
   if(n)marcar('Rascunho recuperado. Confira e toque em Salvar.')}
