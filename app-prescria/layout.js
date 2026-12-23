@@ -2109,7 +2109,8 @@ function fqHtml(){
   <div class="pxFqLin"><span class="pxFqRot">Quantidade</span><div class="pxFqQ"><button type="button" data-fq="-">−</button><input id="pxFqQtd" type="number" min="0" inputmode="numeric" value="${fq.qtd}" aria-label="Quantidade"><button type="button" data-fq="+">+</button></div></div>
   <div class="pxFqLin"><label for="pxFqLocal">Onde está guardado</label><input id="pxFqLocal" value="${esc(fq.local)}" placeholder="Ex.: armário 1, geladeira" list="pxFqLocais"><datalist id="pxFqLocais">${[...new Set(EST.map(i=>i.local).filter(Boolean))].map(l=>`<option value="${esc(l)}">`).join('')}</datalist></div>
   <label class="pri pxFqBtn" for="pxFqIn">📷 Tirar Foto e Salvar</label><input id="pxFqIn" type="file" accept="image/*" capture="environment" hidden>
-  <p class="note" id="pxFqMsg" aria-live="polite">${fila?'Lendo '+fila+(fila===1?' foto':' fotos')+'…':''}</p></section>
+  <p class="note" id="pxFqMsg" aria-live="polite">${fila?'Lendo '+fila+(fila===1?' foto':' fotos')+'…':''}</p>
+  <p class="note">Chegou compra com nota? Uma foto da nota lista todos os produtos de uma vez.</p><button type="button" data-nfabre="1">🧾 Foto da Nota Fiscal</button></section>
   <section class="box"><h2>Para Conferir</h2>${fqLista()}</section>`}
 function fqLista(){
   const L=EST.filter(i=>i.conferir).sort((a,b)=>(b.criado||0)-(a.criado||0)).slice(0,30);

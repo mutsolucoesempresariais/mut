@@ -44,8 +44,10 @@ async function plano(){
     for(let i=0;i<120&&!(window.PX&&PX.sb&&PX.pronto);i++)await new Promise(r=>setTimeout(r,250));
     const P=window.PX;if(!P||!P.sb)return null;
     let a=null;try{const r=await P.sb.rpc('px_assinatura');a=r&&!r.error?r.data:null}catch(e){}
-    if(!a)return null;
-    const elite=a.vitalicio===true||(P.status&&P.status.admin===true)||a.plano==='elite';
+    if(!a){if(!(P.papel==='enf'&&/fernanda[\s\S]*cabral/i.test(String(P.donoNome||'')+' '+String(P.clinicaNome||''))))return null;a={}}
+    /* o plano é do consultório: no da Dra. Fernanda (vitalício) vale também para o login da equipe, que a assinatura responde pelo e-mail de cada um */
+    const equipeDela=P.papel==='enf'&&/fernanda[\s\S]*cabral/i.test(String(P.donoNome||'')+' '+String(P.clinicaNome||''));
+    const elite=a.vitalicio===true||(P.status&&P.status.admin===true)||a.plano==='elite'||equipeDela;
     planoCache={elite,plano:a.plano,vitalicio:!!a.vitalicio,dados:a};return planoCache;
   })();
   const r=await planoProm;planoProm=null;return r;
@@ -61,7 +63,7 @@ const css=`
 #pxNf{margin:12px 0}
 #pxNf h2{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 #pxNf .pxNfAcoes{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:8px 0}
-#pxNf label.pri{cursor:pointer}
+#pxNf label.pri,#estView label.estFotoBtn{cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;box-sizing:border-box;padding:10px 18px;border-radius:999px;background:var(--gold,#a8813a);color:var(--gold-ink,#fff);font-size:1rem;font-weight:600;margin:0}
 #pxNf .pxNfMsg{margin:6px 0;color:var(--brown)}
 #pxNf .pxNfInfo{display:flex;gap:12px;flex-wrap:wrap;margin:6px 0 10px;color:var(--mut);font-size:.92rem}
 #pxNf .pxNfTab{width:100%;overflow-x:auto;padding-bottom:4px}#pxNf .pxNfDica{display:none;font-size:.8rem;color:var(--mut);margin:4px 0}@media(min-width:641px){#pxNf .pxNfDica{display:block}}
@@ -93,6 +95,7 @@ function porBotao(){
     if(novo&&novo.parentElement)novo.parentElement.insertBefore(b,novo);else h.insertAdjacentElement('afterend',b);
     selo();
   }
+  const cx=v.querySelector('.estFotoBox');if(cx&&!cx.querySelector('[data-nfabre]')&&!(v.querySelector('.estForm h2')||{textContent:''}).textContent.startsWith('Editar')){const b=document.createElement('button');b.type='button';b.dataset.nfabre='1';b.textContent='🧾 Foto da Nota Fiscal (vários itens)';const l=cx.querySelector('label');l?l.insertAdjacentElement('afterend',b):cx.prepend(b)}
   let p=document.getElementById('pxNf');
   if(aberto){
     if(!p){p=document.createElement('section');p.id='pxNf';p.className='box'}
@@ -251,6 +254,9 @@ async function salvar(){
 document.addEventListener('click',async e=>{
   const b=e.target.closest&&e.target.closest('#pxNfBtn'); 
   if(b){e.preventDefault();await plano();aberto=!aberto;const p=document.getElementById('pxNf');if(p)p.remove();porBotao();if(aberto){const x=document.getElementById('pxNf');x&&x.scrollIntoView({behavior:'smooth',block:'start'})}return}
+  const o=e.target.closest&&e.target.closest('[data-nfabre]');
+  if(o){e.preventDefault();if(!o.closest('#estView')){const m=document.querySelector('#pxLado [data-main="est"]')||document.querySelector('[data-main="est"]');if(m)m.click()}
+    await plano();aberto=true;const p=document.getElementById('pxNf');if(p)p.remove();porBotao();const x=document.getElementById('pxNf');if(x)setTimeout(()=>x.scrollIntoView({behavior:'smooth',block:'start'}),80);return}
   const a=e.target.closest&&e.target.closest('#pxNf [data-nf]');if(!a)return;
   const k=a.dataset.nf;
   if(k==='fechar'){aberto=false;porBotao();return}
