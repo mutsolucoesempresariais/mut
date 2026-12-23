@@ -14,7 +14,9 @@ try{if(CFG.url&&CFG.key&&window.supabase)sb=window.supabase.createClient(CFG.url
 PX.sb=sb;
 
 /* ---------- tela de entrada ---------- */
-const css=`#pxGate{position:fixed;inset:0;z-index:9999;background:var(--bg,#f6f1ea);color:var(--ink,#4a3322);display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:auto;padding:32px 16px;font:16px/1.5 Montserrat,system-ui,sans-serif}
+const css=`#pxGate{position:fixed;inset:0;z-index:9999;background:var(--bg,#f6f1ea);color:var(--ink,#4a3322);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;overflow:auto;-webkit-overflow-scrolling:touch;padding:32px 16px;font:16px/1.5 Montserrat,system-ui,sans-serif}
+#pxGate::before,#pxGate::after{content:'';flex:1 0 0}#pxGate>*{flex:none}
+#pxGate button.pxVer{width:auto;min-height:40px;margin:6px 0 0;padding:4px 2px;border:0;background:transparent;color:var(--brown,#634a38);font-size:14px;text-decoration:underline}
 #pxGate .bx{width:100%;max-width:400px;background:var(--card,#fffdf8);border:1px solid var(--line,#e6d8bc);border-radius:18px;padding:24px}
 #pxGate h1{margin:0 0 4px;font:700 38px/1 'Cormorant Garamond',serif;color:var(--brown,#634a38);letter-spacing:.06em;text-align:center}
 #pxGate h2{margin:0 0 18px;font-size:15px;font-weight:600;text-align:center;color:var(--mut,#7a6450)}
@@ -50,13 +52,16 @@ dialog.pxd .nt{font-size:13px;color:var(--mut,#7a6450)}
 const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
 
 const rodape=()=>`<p class="pxRod">Mut PrescrIA · Mut Soluções Empresariais</p>`;
+/* Mostrar Senha: em alguns navegadores de dentro de aplicativos o campo escondido não aceita digitar */
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.pxVer');if(!b)return;const i=b.previousElementSibling;if(!i)return;const m=i.type==='password';i.type=m?'text':'password';b.textContent=m?'Esconder Senha':'Mostrar Senha';b.setAttribute('aria-pressed',String(m));i.focus()});
+const VERS='<button type="button" class="pxVer" id="pxVer" aria-pressed="false">Mostrar Senha</button>';
 function gate(html){let g=document.getElementById('pxGate');if(!g){g=document.createElement('div');g.id='pxGate';document.body.appendChild(g)}g.innerHTML=`<div class="bx"><h1>Mut PrescrIA</h1>${html}</div>${rodape()}`;return g}
 function rodapeApp(){if(!document.getElementById('pxRodApp'))document.body.insertAdjacentHTML('beforeend',`<footer id="pxRodApp">${rodape()}</footer>`)}
 function tirarGate(){const g=document.getElementById('pxGate');if(g)g.remove()}
 function telaEntrar(aviso){
-  const g=gate(`<h2>Entrar</h2><form id="pxF"><label for="pxE">E-mail</label><input id="pxE" type="email" autocomplete="username" required><label for="pxS">Senha</label><input id="pxS" type="password" autocomplete="current-password" required minlength="6"><button type="submit">Entrar</button></form><button class="lk" id="pxNovo" type="button">Criar Acesso</button><button class="lk" id="pxEsq" type="button">Esqueci Minha Senha</button><div class="msg" id="pxM" role="status">${h(aviso||'')}</div>`);
+  const g=gate(`<h2>Entrar</h2><form id="pxF"><label for="pxE">E-mail</label><input id="pxE" type="email" autocomplete="username" autocapitalize="none" autocorrect="off" required><label for="pxS">Senha</label><input id="pxS" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required minlength="6">${VERS}<button type="submit">Entrar</button></form><button class="lk" id="pxNovo" type="button">Criar Acesso</button><button class="lk" id="pxEsq" type="button">Esqueci Minha Senha</button><div class="msg" id="pxM" role="status">${h(aviso||'')}</div>`);
   g.querySelector('#pxNovo').onclick=telaCriar;g.querySelector('#pxEsq').onclick=()=>telaEsqueci(g.querySelector('#pxE').value.trim());
-  g.querySelector('#pxF').onsubmit=async e=>{e.preventDefault();const m=g.querySelector('#pxM'),b=e.target.querySelector('button');b.disabled=true;m.textContent='Entrando…';
+  g.querySelector('#pxF').onsubmit=async e=>{e.preventDefault();const m=g.querySelector('#pxM'),b=e.target.querySelector('button[type=submit]');b.disabled=true;m.textContent='Entrando…';
     const {error}=await sb.auth.signInWithPassword({email:g.querySelector('#pxE').value.trim(),password:g.querySelector('#pxS').value});
     b.disabled=false;if(error){m.textContent=/confirm/i.test(error.message)?'Confirme o e-mail antes de entrar.':'E-mail ou senha não conferem.';return}m.textContent='';iniciar()};
 }

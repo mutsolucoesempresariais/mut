@@ -246,14 +246,34 @@ function liga(){
   document.addEventListener('click',e=>{if(e.target&&e.target.id==='pxConta')setTimeout(conectarSecao,400)},true);
 }
 /* Rascunhos do Claude */
-let RX=[],ouvindo=false;
+let RX=[],ouvindo=false,rxBusca='',rxTudo=false,rxAnt=false;const celu=()=>innerWidth<=900,semAc=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 async function rascIniciar(){if(ouvindo)return;try{const db=await (window.pxr||window.claude).use('db');if(!db||!window.PX||PX.papel!=='med')return;ouvindo=true;
-  db.collection('rx_claude').onSnapshot(s=>{RX=s.docs.map(d=>({id:d.id,...d.data()})).filter(r=>(r.status||'rascunho')==='rascunho').sort((a,b)=>(b.criado||0)-(a.criado||0));desenha()},()=>{})}catch(e){console.error(e)}}
+  db.collection('rx_claude').onSnapshot(s=>{RX=s.docs.map(d=>({id:d.id,...d.data()})).filter(r=>['rascunho','aberto'].includes(r.status||'rascunho')).sort((a,b)=>(b.criado||0)-(a.criado||0));desenha()},()=>{})}catch(e){console.error(e)}}
 function caixa(){let b=document.getElementById('pxRxClaude');const alvo=document.getElementById('rxSeg');if(!alvo)return null;
   if(!b){b=document.createElement('div');b.id='pxRxClaude';b.className='card';b.style.cssText='margin:0 0 12px;padding:12px 14px;border:1px solid #d3c1a3;border-radius:12px;background:#fffaf2';alvo.parentNode.insertBefore(b,alvo)}return b}
-function desenha(){const b=caixa();if(!b)return;if(!RX.length){b.hidden=true;b.innerHTML='';return}b.hidden=false;
-  b.innerHTML='<b>Rascunhos do Claude</b> <small>'+RX.length+'</small><p class="note" style="margin:4px 0 8px">Receitas que o Claude deixou prontas. Confira, ajuste e assine antes de entregar.</p><ul style="list-style:none;margin:0;padding:0">'+
-  RX.map(r=>'<li style="display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:6px 0;border-top:1px solid #eee3d0"><span style="min-width:0"><b>'+esc(r.paciente||'Paciente')+'</b><br><small>'+esc((r.itens||[]).map(i=>i.nome||'').filter(Boolean).join(' · ').slice(0,160))+(r.criado?' · '+new Date(r.criado).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'')+'</small></span><span class="row" style="gap:6px"><button type="button" class="sm pri" data-rxc-abrir="'+esc(r.id)+'">Abrir na Receita</button><button type="button" class="sm" data-rxc-arq="'+esc(r.id)+'">Arquivar</button></span></li>').join('')+'</ul>';}
+/* novos primeiro; o que já foi aberto continua achável por 30 dias (antes sumia da lista ao abrir) */
+const rxNovos=()=>RX.filter(r=>(r.status||'rascunho')==='rascunho'),rxAbertos=()=>RX.filter(r=>r.status==='aberto'&&(r.quando||r.criado||0)>Date.now()-30*864e5);
+const linhaRx=(r,ab)=>'<li style="display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:6px 0;border-top:1px solid #eee3d0"><span style="min-width:0"><b>'+esc(r.paciente||'Paciente')+'</b><br><small>'+esc((r.itens||[]).map(i=>i.nome||'').filter(Boolean).join(' · ').slice(0,160))+(r.criado?' · '+new Date(r.criado).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'')+'</small></span><span class="row" style="gap:6px"><button type="button" class="sm pri" data-rxc-abrir="'+esc(r.id)+'">'+(ab?'Abrir de Novo':'Abrir na Receita')+'</button><button type="button" class="sm" data-rxc-arq="'+esc(r.id)+'">Arquivar</button></span></li>';
+function listaRx(){const u=document.getElementById('pxRxLista');if(!u)return;const q=semAc(rxBusca).trim(),f=r=>!q||semAc((r.paciente||'')+' '+(r.itens||[]).map(i=>i.nome||'').join(' ')).includes(q);
+  const N=rxNovos().filter(f),A=rxAbertos().filter(f),lim=celu()&&!rxTudo&&!q&&N.length>4?3:N.length;
+  u.innerHTML='<ul style="list-style:none;margin:0;padding:0">'+N.slice(0,lim).map(r=>linhaRx(r)).join('')+'</ul>'+(lim<N.length?'<button type="button" class="sm" id="pxRxMais" style="margin:6px 0">Ver Todos os '+N.length+'</button>':'')
+   +(q&&!N.length&&!A.length?'<p class="note">Nenhum rascunho com esse nome.</p>':'')
+   +(A.length?'<details id="pxRxAnt"'+(rxAnt||q?' open':'')+' style="margin-top:8px"><summary style="cursor:pointer;min-height:36px"><b>Já Abertos</b> <small>'+A.length+'</small></summary><ul style="list-style:none;margin:0;padding:0">'+A.map(r=>linhaRx(r,true)).join('')+'</ul></details>':'')}
+function desenha(){const b=caixa();if(!b)return;const n=rxNovos().length,a=rxAbertos().length;if(!n&&!a){b.hidden=true;b.innerHTML='';return}b.hidden=false;
+  if(!b.querySelector('#pxRxLista'))b.innerHTML='<b>Rascunhos do Claude</b> <small id="pxRxN"></small><p class="note" style="margin:4px 0 8px">Receitas que o Claude deixou prontas. Confira, ajuste e assine antes de entregar.</p><input id="pxRxBusca" type="search" placeholder="Buscar pelo nome do paciente" aria-label="Buscar rascunho pelo nome do paciente" data-nosave autocomplete="off" style="width:100%;box-sizing:border-box;margin:0 0 8px"><div id="pxRxLista"></div>';
+  b.querySelector('#pxRxN').textContent=n;b.querySelector('#pxRxBusca').hidden=n+a<4;listaRx()}
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='pxRxBusca'){rxBusca=e.target.value;listaRx()}});
+document.addEventListener('click',e=>{if(e.target&&e.target.id==='pxRxMais'){rxTudo=true;listaRx()}});
+document.addEventListener('toggle',e=>{if(e.target&&e.target.id==='pxRxAnt'&&!rxBusca)rxAnt=e.target.open},true);
+/* ao abrir, a tela vai até a receita (no iPhone o foco sozinho não rola) e o Assinar Online fica preso embaixo */
+const botAss=()=>[...document.querySelectorAll('#v-receitas button')].find(x=>x.offsetParent&&/^Assinar Online$/.test(x.textContent.trim()));
+function vaiReceita(){const t=document.querySelector('#rxOutros textarea'),x=t&&t.offsetParent?t:botAss();if(!x)return;const alvo=t&&t.offsetParent?t:(x.closest('.card,section')||x);const y=alvo.getBoundingClientRect().top+scrollY-120;window.scrollTo(0,Math.max(0,y))}
+function barra(nome){let b=document.getElementById('pxRxBarra');if(!nome){if(b)b.remove();return}
+  if(!b){b=document.createElement('div');b.id='pxRxBarra';document.body.appendChild(b)}
+  b.innerHTML='<span>Receita de <b>'+esc(nome)+'</b></span><button type="button" class="sm" data-rxb="lista">Rascunhos</button><button type="button" class="pri" data-rxb="ass">Assinar Online</button>'}
+document.addEventListener('click',e=>{const x=e.target.closest&&e.target.closest('[data-rxb]');if(x){if(x.dataset.rxb==='ass'){const a=botAss();if(a)a.click();else vaiReceita()}else{barra('');const c=document.getElementById('pxRxClaude');if(c)window.scrollTo(0,c.getBoundingClientRect().top+scrollY-80)}return}
+  if(e.target.closest&&e.target.closest('[data-main],[data-rx],#pxInicio')&&!e.__pxRx)setTimeout(()=>{const v=document.getElementById('v-receitas');if(!v||v.hidden)barra('')},60)});
+const cssB=document.createElement('style');cssB.textContent='#pxRxBarra{display:none}@media(max-width:900px){#pxRxBarra{position:fixed;left:0;right:0;bottom:0;z-index:58;display:flex;gap:8px;align-items:center;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:var(--card,#fffdf8);border-top:1px solid var(--gold,#a8823a);box-shadow:0 -6px 18px rgba(60,40,20,.12);font-size:14px}#pxRxBarra span{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#pxRxBarra button{min-height:44px;white-space:nowrap}body:has(#pxRxBarra) #pxVozFab{bottom:84px}body:has(#pxRxBarra) #pxRodApp{padding-bottom:150px}}@media print{#pxRxBarra{display:none!important}}';document.head.appendChild(cssB);
 const VIAROT={'Via Oral':'Uso Oral','Sublingual':'Uso Sublingual','Intramuscular':'Uso Intramuscular (IM)','Endovenoso':'Uso Endovenoso (EV)'};
 function texto(r){return (r.itens||[]).map((i,n)=>[(n+1)+'. '+(i.nome||'Fórmula')+(i.via?' ('+(VIAROT[i.via]||i.via)+')':''),i.composicao,i.quantidade,i.posologia].filter(Boolean).join('\n')).join('\n\n')+(r.orientacoes?'\n\n'+r.orientacoes:'')}
 function poePac(nome){const p=document.getElementById('pac');if(p&&nome){p.value=nome;p.dispatchEvent(new Event('input',{bubbles:true}));p.dispatchEvent(new Event('change',{bubbles:true}))}}
@@ -263,8 +283,8 @@ function abrir(id){const r=RX.find(x=>x.id===id);if(!r)return;
   const todas=(r.itens||[]).length&&(r.itens||[]).every(i=>i.formula_id);
   if(todas&&typeof renderReceita==='function'&&Array.isArray(window.escolhidas||escolhidas)){const bt=document.querySelector('[data-rx=manip]');if(bt)bt.click();
     const L=escolhidas;L.splice(0,L.length,...r.itens.map(i=>i.formula_id));try{renderReceita()}catch{}try{renderLista()}catch{}}
-  else{const bt=document.querySelector('[data-rx=branco]');if(bt)bt.click();setTimeout(()=>{const t=document.querySelector('#rxOutros textarea');if(t){t.value=texto(r);t.dispatchEvent(new Event('input',{bubbles:true}));t.focus()}},250)}
-  marca(id,'aberto')}
+  else{const bt=document.querySelector('[data-rx=branco]');if(bt)bt.click();setTimeout(()=>{const t=document.querySelector('#rxOutros textarea');if(t){t.value=texto(r);t.dispatchEvent(new Event('input',{bubbles:true}));t.focus({preventScroll:true});if(celu())t.blur()}},250)}
+  barra(r.paciente||'Paciente');[350,900].forEach(ms=>setTimeout(vaiReceita,ms));marca(id,'aberto')}
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('[data-rxc-abrir],[data-rxc-arq]');if(!a)return;
   if(a.dataset.rxcAbrir)abrir(a.dataset.rxcAbrir);else if(confirm('Arquivar este rascunho do Claude? Ele sai da lista, nada é apagado.'))marca(a.dataset.rxcArq,'arquivado')});
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-main=receitas],[data-rx]'))setTimeout(desenha,50)});
@@ -3398,3 +3418,26 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 
 /* Mut PrescrIA: tratamento escolhido em Configurações > Como Sai na Assinatura (Médico ou Médica); sem escolha, Médico(a) */
 (function(){function t(){var e=document.getElementById('cfgMedCrm'),v=e?String(e.value||''):'';return /^Médico\b/.test(v)?'Médico':/^Médica\b/.test(v)?'Médica':'Médico(a)'}window.pxTrat=t;function ap(){var r=t();document.querySelectorAll('select option[value="med"]').forEach(function(o){if(/^Médic/.test(o.textContent)&&o.textContent!==r)o.textContent=r})}setInterval(ap,1000);document.addEventListener('change',function(){setTimeout(ap,0)});})();
+
+/* ===== Mut PrescrIA (22/12): aviso no alto quando a conta da médica está vendo outro perfil, com botão para voltar ===== */
+(function(){
+if(window.__pxAvisoPerfil)return;window.__pxAvisoPerfil=1;
+const NOME={enf:'da Enfermagem',rec:'da Recepção',nut:'da Nutricionista'};
+function desenha(){
+  const P=window.PX||{},s=document.getElementById('perfil');if(!P.pronto||!P.dono||!s)return;
+  let b=document.getElementById('pxAvPerfil');const p=s.value;
+  if(p==='med'||!NOME[p]){if(b)b.remove();return}
+  const ref=document.getElementById('v-receitas');if(!ref)return;
+  if(!b){b=document.createElement('div');b.id='pxAvPerfil';b.setAttribute('role','status');b.innerHTML='<span></span><button type="button" class="pri">Voltar para a Minha Tela</button>';
+    b.lastChild.addEventListener('click',()=>{s.value='med';s.dispatchEvent(new Event('change',{bubbles:true}));desenha()});ref.parentElement.insertBefore(b,ref.parentElement.firstChild)}
+  const t='Aqui aparece só a tela '+NOME[p]+'. As suas telas estão escondidas.';if(b.firstChild.textContent!==t)b.firstChild.textContent=t}
+const st=document.createElement('style');st.textContent='#pxAvPerfil{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:0 0 14px;padding:12px 14px;border:1px solid #c9a24b;border-radius:12px;background:rgba(201,162,75,.16);font-size:15px}#pxAvPerfil span{flex:1 1 220px}@media print{#pxAvPerfil{display:none}}';document.head.appendChild(st);
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='perfil')setTimeout(desenha,0)});
+const iv=setInterval(()=>{if(window.PX&&PX.pronto){desenha()}},1000);setTimeout(()=>clearInterval(iv),60000);
+})();
+
+/* ===== Mut PrescrIA (23/12): celular ===== */
+(function(){
+if(window.__pxCel)return;window.__pxCel=1;
+const st=document.createElement('style');st.textContent='@media(max-width:900px){#pxVozFab{left:auto;right:14px}body.pxAberto #pxVozFab{display:none}#pxVencAviso{max-height:38vh;overflow:auto;box-sizing:border-box}body.pxAberto #pxVencAviso,body:has(#pxRxBarra) #pxVencAviso{display:none}#v-derma input,#v-derma select,#v-derma textarea,#v-derma label{max-width:100%;min-width:0;box-sizing:border-box}}';document.head.appendChild(st);
+})();
