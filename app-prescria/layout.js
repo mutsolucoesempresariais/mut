@@ -2129,12 +2129,13 @@ function faixas(){
     if(d<0)r.venc.push(i);else if(d<=15)r.d15.push(i);else if(d<=30)r.d30.push(i);else if(d<=60)r.d60.push(i)});return r}
 function desenhaAvisos(){
   if(!daEquipe())return;let a=Q('#pxVencAviso');const f=faixas(),n=f.venc.length+f.d15.length+f.d30.length+f.d60.length;
-  const chave='pxVencVisto-'+hoje()+'-'+[f.venc,f.d15,f.d30,f.d60].map(x=>x.length).join('.');
-  if(!n||lsG('pxVencFechado')===chave){if(a)a.remove();return}
+  const av=ehMed()?EST.filter(i=>i.aviso):[];
+  const chave='pxVencVisto-'+hoje()+'-'+(av.length?av.map(i=>i.aviso.em).join('.')+'-':'')+[f.venc,f.d15,f.d30,f.d60].map(x=>x.length).join('.');
+  if(!(n+av.length)||lsG('pxVencFechado')===chave){if(a)a.remove();return}
   const it=(L,tit)=>L.length?`<p><b>${tit}:</b> ${L.slice(0,6).map(i=>esc(i.nome)+(i.lote?' (lote '+esc(i.lote)+')':'')+' '+fD(i.validade)).join('; ')}${L.length>6?' e mais '+(L.length-6):''}</p>`:'';
   if(!a){a=document.createElement('div');a.id='pxVencAviso';a.setAttribute('role','status');document.body.appendChild(a)}
   a.dataset.k=chave;
-  a.innerHTML=`<div><b>Validade do Estoque</b>${it(f.venc,'Vencidos')}${it(f.d15,'Vencem em até 15 dias')}${it(f.d30,'Vencem em até 30 dias')}${it(f.d60,'Vencem em até 2 meses')}</div><div class="pxVaAc"><button type="button" class="pri" data-va="ver">Ver no Estoque</button><button type="button" data-va="ok">Fechar por Hoje</button></div>`}
+  a.innerHTML=`<div>${av.length?`<p style="margin:0 0 6px"><b>A enfermagem avisou:</b> ${av.slice(0,6).map(i=>esc(i.nome)+' (tem '+esc(i.qtd??0)+')').join('; ')}</p>`:''}${n?'<b>Validade do Estoque</b>':''}${it(f.venc,'Vencidos')}${it(f.d15,'Vencem em até 15 dias')}${it(f.d30,'Vencem em até 30 dias')}${it(f.d60,'Vencem em até 2 meses')}</div><div class="pxVaAc"><button type="button" class="pri" data-va="ver">Ver no Estoque</button><button type="button" data-va="ok">Fechar por Hoje</button></div>`}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-va]');if(!b)return;const a=Q('#pxVencAviso');
   if(b.dataset.va==='ver'){try{irPara('est')}catch(er){}}if(a){lsS('pxVencFechado',a.dataset.k);a.remove()}});
 
@@ -2209,7 +2210,7 @@ function acompHtml(){
     ${sem.length?`<p class="pxAcAl">Sem evolução: ${sem.map(esc).join(', ')}</p>`:''}${np?`<p class="pxAcAl">${np} paciente(s) sem presença ou falta marcada</p>`:''}${pacsDia(d)}</div>`}).join('');
   return `${acAtalhos()}<section class="box"><h2>Acompanhamento da Enfermagem</h2><p class="note">O que foi marcado como feito nos últimos 14 dias de atendimento. Presença e evolução marcam sozinhas a partir do que foi registrado.</p>${diaSel()}${linhas}</section>${todas}${treino()}`}
 function diaSel(){const d=diaEst();return `<p><label for="pxDiaEst">Dia fixo do estoque</label> <select id="pxDiaEst">${SEM.map((n,i)=>`<option value="${i}"${i===d?' selected':''}>${n}</option>`).join('')}</select></p>`}
-document.addEventListener('change',async e=>{const t=e.target;if(!t||t.id!=='pxDiaEst')return;const db=DB();if(!db)return;try{await db.doc('tarefas_enf/config').set({diaEstoque:Number(t.value),atualizado:Date.now()});T('Dia do estoque salvo')}catch(er){T('Não consegui salvar')}});
+document.addEventListener('change',async e=>{const t=e.target;if(!t||t.id!=='pxDiaEst')return;const db=DB();if(!db)return;try{const c0=Object.assign({},TAR.config||{});delete c0.id;await db.doc('tarefas_enf/config').set({...c0,diaEstoque:Number(t.value),atualizado:Date.now()});T('Dia do estoque salvo')}catch(er){T('Não consegui salvar')}});
 function treino(){
   const dap=TELAS.find(t=>t[0]==='dap')[3]();
   const P=[

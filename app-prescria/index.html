@@ -731,6 +731,7 @@ h3.agdia{margin:0 0 6px;font-size:16px}
 <script src="birdid.js?v=20261221f"></script>
 <script src="layout.js?v=20261222b"></script>
 <script src="contas.js?v=20261222a"></script>
+<script src="saida.js?v=20261222a"></script>
 <script src="ia.js?v=20261221f"></script>
 <script>
 {
@@ -2571,7 +2572,10 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
 let estoque=[],estEdit=null,estFoto=null,estFiltro='',estCat='Todos',estDelConf=null;
 const EST_CATS=['Injetáveis','Soros','Enzimas','Vitaminas Capilares (Mesoterapia)','Implantes','Estética Injetável','Seringas','Agulhas e Cânulas','Cateteres e Equipos','Bisturis e Lâminas','Luvas','Algodão, Gaze e Curativos','Antissépticos','Anestésicos Tópicos','Descartáveis e EPI','Medicamentos','Manipulados','Materiais','Outros'];
 const estDias=v=>{if(!v)return null;const a=new Date(v+'T12:00'),b=new Date(hoje()+'T12:00');return Math.round((a-b)/864e5)};
-function estAlertas(i){const al=[],d=estDias(i.validade),q=Number(i.qtd)||0,m=Number(i.minimo)||0;
+const estQuem=()=>String((window.PX&&(window.PX.nome||window.PX.email))||'').trim();
+const estHora=t=>{try{return new Date(t).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}catch(e){return ''}};
+function estMovHtml(i){const m=(i.mov||[]).slice(-5).reverse();return m.length?`<details style="flex:1 1 100%"><summary>Últimas movimentações</summary>${m.map(x=>`<div><small>${esc(estHora(x.t))} · ${esc(x.tipo||'')} ${esc(Math.abs(Number(x.n)||0))}${x.pac?' · '+esc(x.pac):''}${x.por?' · '+esc(x.por):''}</small></div>`).join('')}</details>`:''}
+function estAlertas(i){const al=i.aviso?[['bad','Enfermagem avisou em '+estHora(i.aviso.em)]]:[],d=estDias(i.validade),q=Number(i.qtd)||0,m=Number(i.minimo)||Number(window.__pxEstMin)||0;
   if(d!==null&&d<0)al.push(['bad','Vencido']);else if(d!==null&&d<=15)al.push(['bad','Vence em '+d+(d===1?' dia':' dias')]);else if(d!==null&&d<=60)al.push(['warn','Vence em '+d+(d===1?' dia':' dias')]);
   if(q<=0)al.push(['bad','Sem Estoque']);else if(m&&q<=m)al.push(['warn','Abaixo do Mínimo']);return al}
 const estAlertaN=()=>estoque.filter(i=>estAlertas(i).some(a=>a[0]!=='soft')).length;
@@ -2596,13 +2600,15 @@ function drawEst(){const v=$('#estView');if(!v)return;if(v.contains(document.act
   const al=estoque.filter(i=>estAlertas(i).some(a=>a[0]!=='soft'));
   v.innerHTML=`<div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Estoque</h2><button class="pri" data-estnovo>+ Nova Entrada</button></div>
   ${al.length?`<div class="ctrAlerta"><b>${al.length} ${al.length===1?'item precisa':'itens precisam'} de atenção</b><br>${al.slice(0,8).map(i=>esc(i.nome)+(i.lote?' (lote '+esc(i.lote)+')':'')+': '+estAlertas(i).filter(a=>a[0]!=='soft').map(a=>a[1]).join(', ')).join('<br>')}</div>`:''}
+  ${window.pxEstMinHtml?window.pxEstMinHtml():''}
   ${estEdit?estForm():''}
   <div class="row" style="gap:8px;margin:10px 0;flex-wrap:wrap"><input id="estBusca" placeholder="Buscar produto, lote ou fornecedor" value="${esc(estFiltro)}" style="flex:1;min-width:180px"><nav class="kits" style="margin:0">${['Todos',...EST_CATS].map(c=>`<button data-estcat="${c}" aria-pressed="${estCat===c}">${c}</button>`).join('')}</nav></div>
   ${lista.length?`<div class="estLista">${lista.map(i=>{const a=estAlertas(i);return `<div class="estIt${a.some(x=>x[0]==='bad')?' bad':a.some(x=>x[0]==='warn')?' warn':''}">
     ${i.foto?`<a href="${esc(i.foto.url)}" target="_blank" rel="noopener"><img src="${esc(i.foto.url)}" alt=""></a>`:''}
     <div class="estInfo"><b>${esc(i.nome)}</b><small>${esc(i.categoria||'')}${i.lote?' · Lote '+esc(i.lote):''}${i.validade?' · Validade '+esc(fmt(i.validade)):''}${i.fornecedor?' · '+esc(i.fornecedor):''}</small>${a.map(x=>`<span class="tag ${x[0]==='bad'?'pend':x[0]==='warn'?'lembP':''}">${x[1]}</span>`).join(' ')}</div>
     <div class="estQ"><button class="sm" data-estmov="${esc(i.id)}" data-n="-1" aria-label="Tirar 1">−</button><b>${esc(i.qtd??0)}</b><button class="sm" data-estmov="${esc(i.id)}" data-n="1" aria-label="Pôr 1">+</button><small>${esc(i.unidade||'')}</small></div>
-    <div class="row" style="gap:6px"><button class="sm" data-estedit="${esc(i.id)}">Editar</button><button class="sm" data-estdel="${esc(i.id)}">${estDelConf===i.id?'Excluir Este Item?':'Excluir'}</button></div></div>`}).join('')}</div>`:`<p class="empty">${estoque.length?'Nada encontrado.':'Nenhum item ainda. Toque em + Nova Entrada.'}</p>`}`}
+    ${window.pxCustoHtml?window.pxCustoHtml(i):''}
+    <div class="row" style="gap:6px"><button class="sm pri" type="button" data-estsai="${esc(i.id)}">Dar Saída</button>${i.aviso?`<button class="sm" type="button" data-estavi="${esc(i.id)}" data-v="0">${perfil==='enf'?'Tirar Aviso':'Resolvido'}</button>`:perfil==='enf'?`<button class="sm" type="button" data-estavi="${esc(i.id)}" data-v="1">Avisar ${window.pxTrat?window.pxTrat():'Médico(a)'}</button>`:''}<button class="sm" data-estedit="${esc(i.id)}">Editar</button><button class="sm" data-estdel="${esc(i.id)}">${estDelConf===i.id?'Excluir Este Item?':'Excluir'}</button></div>${estMovHtml(i)}</div>`}).join('')}</div>`:`<p class="empty">${estoque.length?'Nada encontrado.':'Nenhum item ainda. Toque em + Nova Entrada.'}</p>`}`}
 function estLe(){const n=x=>{const v=$(x).value;return v===''?'':Number(v)};return{nome:$('#estNome').value.trim(),categoria:$('#estCatSel').value,lote:$('#estLote').value.trim(),validade:$('#estVal').value,qtd:n('#estQtd')||0,unidade:$('#estUn').value.trim(),minimo:n('#estMin'),fornecedor:$('#estForn').value.trim(),obs:$('#estObs').value.trim()}}
 async function estLerFoto(f){const m=$('#estFotoMsg');if(m)m.textContent='Lendo a foto…';
   const _up=window.pxEstUp||assets,_ler=window.pxEstLer||sampleFn;if(_up){try{const a=await _up.upload(f);estFoto={id:a.id,url:a.url}}catch{}}
@@ -2623,8 +2629,10 @@ function estUi(){
       const id=estEdit.id||('e'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),old=estoque.find(i=>i.id===id);
       const mov=(old?.mov||[]).slice(-49);if(!old)mov.push({t:Date.now(),n:x.qtd,tipo:'Entrada'});else if(Number(old.qtd)!==x.qtd)mov.push({t:Date.now(),n:x.qtd-(Number(old.qtd)||0),tipo:'Ajuste'});
       try{await db.doc('estoque/'+id).set({...(old||{}),...x,foto:estFoto||old?.foto||null,mov,criado:old?.criado||Date.now(),atualizado:Date.now()});estEdit=null;estFoto=null;toast('Estoque salvo');drawEstForce()}catch{toast('Não consegui salvar. Tente de novo.')}return}
+    if(d.estavi){const i=estoque.find(x=>x.id===d.estavi);if(!i||!db)return;t.disabled=true;
+      try{const g=await db.doc('estoque/'+i.id).get();const at=g.exists?g.data():{...i};if(d.v==='1')at.aviso={por:estQuem(),em:Date.now()};else delete at.aviso;at.atualizado=Date.now();delete at.id;await db.doc('estoque/'+i.id).set(at);toast(d.v==='1'?'Aviso enviado. Aparece na conta da médica.':'Aviso retirado')}catch{t.disabled=false;toast('Não consegui salvar. Tente de novo.')}return}
     if(d.estmov){const i=estoque.find(x=>x.id===d.estmov);if(!i||!db)return;const n=Number(d.n),q=Math.max(0,(Number(i.qtd)||0)+n);
-      try{await db.doc('estoque/'+i.id).set({...i,qtd:q,mov:(i.mov||[]).slice(-49).concat({t:Date.now(),n,tipo:n>0?'Entrada':'Saída'}),atualizado:Date.now()})}catch{toast('Não consegui salvar')}return}
+      try{await db.doc('estoque/'+i.id).set({...i,qtd:q,mov:(i.mov||[]).slice(-49).concat({t:Date.now(),n,tipo:n>0?'Entrada':'Saída',por:estQuem()}),atualizado:Date.now()});if(n<0&&(Number(i.qtd)||0)>=-n&&window.pxSaidaRapida)window.pxSaidaRapida(i,-n)}catch{toast('Não consegui salvar')}return}
     if(d.estdel){if(estDelConf!==d.estdel){estDelConf=d.estdel;drawEstForce();return}estDelConf=null;try{await db.doc('estoque/'+d.estdel).delete();toast('Item excluído')}catch{toast('Não consegui excluir')}return}});
   drawEst();estBadge()}
 function drawEstForce(){const a=document.activeElement;if(a&&a.blur&&$('#estView')?.contains(a)&&a.id!=='estBusca')a.blur();const v=$('#estView');if(v&&v.contains(document.activeElement))document.activeElement.blur();drawEst()}
