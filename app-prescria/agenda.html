@@ -49,7 +49,8 @@ footer .mut{font-size:12px;letter-spacing:.08em;color:var(--brown);opacity:.8;ma
 .wz img{width:64px;height:64px;border:1px solid var(--gold);padding:3px;background:var(--bg)}
 .wz b{color:var(--brown);font-size:16px}
 .wz .ic{width:22px;height:22px;flex:none}
-@media (max-width:380px){li{grid-template-columns:28px minmax(0,1fr) auto;}.add{grid-column:2/4;justify-self:start}}
+.pas .n,.pas .d,.pas .h{opacity:.6}.ja{font-size:13px;color:var(--soft);text-align:right}
+@media (max-width:380px){.ja{grid-column:2/4;text-align:left}li{grid-template-columns:28px minmax(0,1fr) auto;}.add{grid-column:2/4;justify-self:start}}
 .carta{background:#fffaf2;border:1px solid #e6d3ad;border-radius:14px;padding:16px 18px;margin:6px 0 18px;text-align:center;line-height:1.55}.carta p{margin:6px 0}.carta .ass{margin-top:12px;font-style:italic}
 </style>
 </head>
@@ -99,8 +100,9 @@ function mostra(a){
   if(!it.length){box.innerHTML=CARTA+'<p class="msg">As datas aparecem aqui assim que forem marcadas.</p>';return}
   var per=fD(it[0].data)+(it.length>1?' a '+fD(it[it.length-1].data):'');
   var html=CARTA+'<div class="who"><div><span>PACIENTE</span><strong>'+esc(a.nome)+'</strong></div><div><span>PERÍODO</span><strong>'+esc(per)+'</strong></div></div><ol>';
-  it.forEach(function(x,i){var w=SEM[new Date(x.data+'T12:00:00Z').getUTCDay()];
-    html+='<li><span class="n">'+(i+1)+'º</span><span class="d">'+fD(x.data)+'<small>'+w+'</small></span><span class="h">'+esc(hTx(x.hora))+'</span><a class="add" href="'+esc(link(x))+'" target="_blank" rel="noopener" aria-label="Salvar '+fD(x.data)+' na agenda">Salvar</a></li>'});
+  var hj;try{hj=new Date().toLocaleDateString('en-CA',{timeZone:'America/Manaus'})}catch(e){}if(!/^\d{4}-\d\d-\d\d$/.test(hj||''))hj=new Date().toISOString().slice(0,10);
+  it.forEach(function(x,i){var pas=x.data<hj,w=SEM[new Date(x.data+'T12:00:00Z').getUTCDay()];
+    html+='<li'+(pas?' class="pas"':'')+'><span class="n">'+(i+1)+'º</span><span class="d">'+fD(x.data)+'<small>'+w+'</small></span><span class="h">'+esc(hTx(x.hora))+'</span>'+(pas?'<span class="ja">Já passou</span>':'<a class="add" href="'+esc(link(x))+'" target="_blank" rel="noopener" aria-label="Salvar '+fD(x.data)+' na agenda">Salvar</a>')+'</li>'});
   html+='</ol><p class="hint">Toque em <b>Salvar</b> ao lado de cada data para guardar no calendário do seu celular.</p><p class="note">Se não puder vir em alguma data, me avise com antecedência que a gente remarca.</p>';
   box.innerHTML=html;
   if(a.nome)document.title='Sua agenda · '+a.nome;

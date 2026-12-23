@@ -729,7 +729,7 @@ h3.agdia{margin:0 0 6px;font-size:16px}
 <script src="px.js?v=20261223d"></script>
 <script src="forge.min.js?v=20261221f"></script>
 <script src="birdid.js?v=20261221f"></script>
-<script src="layout.js?v=20261223e"></script>
+<script src="layout.js?v=20261223f"></script>
 <script src="contas.js?v=20261222a"></script>
 <script src="saida.js?v=20261223a"></script>
 <script src="ia.js?v=20261221f"></script>
@@ -857,7 +857,7 @@ function drawEquipe(){
   if(!$('#enfView'))return;
   const prox=p=>(p.sessoes||[]).filter(s=>!feitas(p)[s.id]).slice().sort(sortSes)[0];
   $('#enfView').innerHTML=planos.length?planos.map(p=>{const ses=(p.sessoes||[]).slice().sort(sortSes),n=ses.filter(s=>feitas(p)[s.id]).length;
-    return `<section class="card"><h2>${esc(p.nome)}</h2><p class="plan">${esc(p.plano||'')}</p>${p.obs?`<p class="obs">${esc(p.obs)}</p>`:''}<div class="stats"><div><b>${n}</b><span>feitas</span></div><div><b>${ses.length-n}</b><span>faltam</span></div><div><b>${ses.length}</b><span>no plano</span></div></div><div class="bar"><i style="width:${ses.length?n/ses.length*100:0}%"></i></div><ul class="ses">${ses.map(s=>row(p,s,true)).join('')||'<li class="empty">Nenhuma sessão ainda.</li>'}</ul></section>`}).join(''):`<section class="card"><p class="empty">${plLoaded?'Nenhum plano ainda.':'Carregando…'}</p></section>`;
+    return `<section class="card"><div class="top2"><h2>${esc(p.nome)}</h2><span class="row">${window.pxEnviaAgendaPode&&pxEnviaAgendaPode()?`<button type="button" class="sm pri" data-envag="${esc(p.nome)}">Enviar Agenda</button>`:''}</span></div><p class="plan">${esc(p.plano||'')}</p>${p.obs?`<p class="obs">${esc(p.obs)}</p>`:''}<div class="stats"><div><b>${n}</b><span>feitas</span></div><div><b>${ses.length-n}</b><span>faltam</span></div><div><b>${ses.length}</b><span>no plano</span></div></div><div class="bar"><i style="width:${ses.length?n/ses.length*100:0}%"></i></div><ul class="ses">${ses.map(s=>row(p,s,true)).join('')||'<li class="empty">Nenhuma sessão ainda.</li>'}</ul></section>`}).join(''):`<section class="card"><p class="empty">${plLoaded?'Nenhum plano ainda.':'Carregando…'}</p></section>`;
   if(!planos.length&&resumos.length){$('#recView').innerHTML=`<section class="card"><table class="orc"><thead><tr><th>Paciente</th><th class="n">Feitas</th><th class="n">Faltam</th><th class="n">Próxima</th></tr></thead><tbody>${resumos.slice().sort((a,b)=>String(a.nome).localeCompare(String(b.nome),'pt')).map(r=>`<tr><td>${esc(r.nome)}</td><td class="n">${Number(r.feitas)||0}</td><td class="n">${Number(r.faltam)||0}</td><td class="n">${r.proxData?esc(fmt(r.proxData))+(r.proxHora?' · '+esc(r.proxHora):''):r.faltam?'a agendar':'—'}</td></tr>`).join('')}</tbody></table></section>`;if(typeof drawAgenda==='function')drawAgenda();return}
   $('#recView').innerHTML=planos.length?`<section class="card"><table class="orc"><thead><tr><th>Paciente</th><th class="n">Feitas</th><th class="n">Faltam</th><th class="n">Próxima</th></tr></thead><tbody>${planos.map(p=>{const ses=p.sessoes||[],n=ses.filter(s=>feitas(p)[s.id]).length,x=prox(p);return `<tr><td>${esc(p.nome)}</td><td class="n">${n}</td><td class="n">${ses.length-n}</td><td class="n">${x?(x.data?esc(fmt(x.data))+(x.hora?' · '+esc(x.hora):''):'a agendar'):'—'}</td></tr>`}).join('')}</tbody></table></section>`:`<section class="card"><p class="empty">${plLoaded?'Nenhum plano ainda.':'Carregando…'}</p></section>`;
   if(typeof drawAgenda==='function')drawAgenda();
@@ -1727,7 +1727,7 @@ function orcRow(i){return `<div class="orc-grid" data-orow><input aria-label="It
 function plano(p){
   const ses=(p.sessoes||[]).slice().sort(sortSes),f=feitas(p);
   const n=ses.filter(s=>f[s.id]).length,t=ses.length;
-  return `<section class="card"><div class="top2"><h2>${esc(p.nome)}</h2><span class="row"><button class="sm" data-edpac="${esc(p.id)}">Editar</button></span></div><p class="plan">${esc(p.plano||'')}</p>${p.obs?`<p class="obs">${esc(p.obs)}</p>`:''}
+  return `<section class="card"><div class="top2"><h2>${esc(p.nome)}</h2><span class="row">${window.pxEnviaAgendaPode&&pxEnviaAgendaPode()?`<button type="button" class="sm pri" data-envag="${esc(p.nome)}">Enviar Agenda</button>`:''}<button class="sm" data-edpac="${esc(p.id)}">Editar</button></span></div><p class="plan">${esc(p.plano||'')}</p>${p.obs?`<p class="obs">${esc(p.obs)}</p>`:''}
   <div class="stats"><div><b>${n}</b><span>feitas</span></div><div><b>${t-n}</b><span>faltam</span></div><div><b>${t}</b><span>no plano</span></div></div>
   <div class="bar"><i style="width:${t?n/t*100:0}%"></i></div>
   <h3>Sessões</h3><ul class="ses">${ses.map(s=>row(p,s,false)).join('')||'<li class="empty">Nenhuma sessão ainda.</li>'}</ul>
@@ -1744,10 +1744,10 @@ function proximas(){
 function drawOrc(){if(!$('#orcView'))return;const com=planos.filter(p=>(p.orcamento?.itens||[]).length);
   $('#orcView').innerHTML=(planos.length?`<section class="card"><h2>Resumo</h2><table class="orc"><thead><tr><th>Paciente</th><th class="n">Total</th></tr></thead><tbody>${planos.map(p=>`<tr><td>${esc(p.nome)}</td><td class="n">${(p.orcamento?.itens||[]).length?brl(orcTotal(p)):'a lançar'}</td></tr>`).join('')}</tbody><tfoot><tr><td>Total</td><td class="n">${brl(com.reduce((t,p)=>t+orcTotal(p),0))}</td></tr></tfoot></table></section>`+planos.map(p=>`<section class="card"><h2>${esc(p.nome)}</h2><p class="plan">${esc(p.plano||'')}</p>${orcHTML(p)}</section>`).join(''):`<section class="card"><p class="empty">${plLoaded?'Nenhum plano ainda. Crie o paciente em Planos.':'Carregando…'}</p></section>`)}
 function drawPlanos(){drawOrc();try{orcPropostaBotoesPlanos()}catch(e){}if(typeof drawEvo==='function')pcAtualiza('evo');drawEquipe();if(typeof drawFin==='function')drawFin();
-  const tabs=[['proximas','Próximas']].concat(planos.map(p=>[p.id,p.nome.split(' ')[0]]));
+  const tabs=[['proximas','Próximas']].concat(window.pxEnviaAgendaPode&&pxEnviaAgendaPode()&&window.pxEnvLista?[['envag','Enviar Agenda']]:[],planos.map(p=>[p.id,p.nome.split(' ')[0]]));
   if(!tabs.some(t=>t[0]===ptab))ptab='proximas';
   $('#ptabs').innerHTML=tabs.map(([id,n])=>`<button data-ptab="${esc(id)}" aria-pressed="${ptab===id}">${esc(n)}</button>`).join('');
-  $('#pview').innerHTML=ptab==='proximas'?proximas():planos.filter(p=>p.id===ptab).map(plano).join('');
+  $('#pview').innerHTML=ptab==='proximas'?proximas():ptab==='envag'?pxEnvLista():planos.filter(p=>p.id===ptab).map(plano).join('');
 }
 async function salvarPac(p,ok){
   if(!db){toast('Sem conexão para salvar agora');return false}
@@ -1914,7 +1914,7 @@ function reaisExt(v){const u=['','um','dois','três','quatro','cinco','seis','se
 function drawRcb(){if(!$('#rcbLista')||fSeg!=='rcb')return;const mes=$('#fMes').value||mesAtual();
   const l=lanc.filter(x=>x.status==='pago'&&(x.data||'').slice(0,7)===mes).sort((a,b)=>String(b.data).localeCompare(String(a.data)));
   $('#rcbLista').innerHTML=l.length?l.map(x=>`<div class="flin"><div><b>${esc(x.paciente)}</b><small>${esc(x.descricao)} · ${esc(fmtData(x.data))} · ${esc(x.forma||'')}${x.recibo?' · recibo emitido':''}</small></div><div class="row" style="gap:6px"><span class="v">${brl(x.valor)}</span><button class="sm" data-rcb="${esc(x.id)}">Baixar Recibo</button></div></div>`).join(''):'<p class="note" style="margin:0">Nenhum pagamento recebido neste mês.</p>'}
-window.pxApi={get drawAgenda(){try{return drawAgenda}catch(e){}},get pacientes(){try{return pacientes}catch(e){}},get lanc(){try{return lanc}catch(e){}},get caixa(){try{return caixa}catch(e){}},get pcSel(){try{return pcSel}catch(e){}},get dl(){try{return dl}catch(e){}},get toast(){try{return toast}catch(e){}},get baixarRecibo(){try{return baixarRecibo}catch(e){}},get reaisExt(){try{return reaisExt}catch(e){}},get nomeArq(){try{return nomeArq}catch(e){}},get pdfDoc(){try{return pdfDoc}catch(e){}},get db(){try{return db}catch(e){}},get ABAS(){try{return ABAS}catch(e){}},get PERFIS(){try{return PERFIS}catch(e){}},get historico(){try{return historico}catch(e){}},get rxB(){try{return rxB}catch(e){}},get docB(){try{return docB}catch(e){}},get formulas(){try{return formulas}catch(e){}}};
+window.pxApi={get drawPlanos(){try{return drawPlanos}catch(e){}},get drawAgenda(){try{return drawAgenda}catch(e){}},get pacientes(){try{return pacientes}catch(e){}},get lanc(){try{return lanc}catch(e){}},get caixa(){try{return caixa}catch(e){}},get pcSel(){try{return pcSel}catch(e){}},get dl(){try{return dl}catch(e){}},get toast(){try{return toast}catch(e){}},get baixarRecibo(){try{return baixarRecibo}catch(e){}},get reaisExt(){try{return reaisExt}catch(e){}},get nomeArq(){try{return nomeArq}catch(e){}},get pdfDoc(){try{return pdfDoc}catch(e){}},get db(){try{return db}catch(e){}},get ABAS(){try{return ABAS}catch(e){}},get PERFIS(){try{return PERFIS}catch(e){}},get historico(){try{return historico}catch(e){}},get rxB(){try{return rxB}catch(e){}},get docB(){try{return docB}catch(e){}},get formulas(){try{return formulas}catch(e){}}};
 async function baixarRecibo(id){const l=lanc.find(x=>x.id===id);if(!l)return;if(!window.jspdf){toast('PDF ainda carregando');return}if(!dl){toast('Download indisponível nesta tela');return}
   const p=pacientes.find(x=>norm(x.nome)===norm(l.paciente))||{};
   const txt='Recebi de '+l.paciente+(p.cpf?', CPF '+p.cpf:'')+', a quantia de '+brl(l.valor)+' ('+reaisExt(Number(l.valor)||0)+'), referente a '+((window.__pxRcb&&window.__pxRcb.id===l.id&&window.__pxRcb.ref)||l.descricao||'serviços médicos')+(l.forma?', paga por '+l.forma.toLowerCase():'')+', em '+fmtData(l.data)+'.';

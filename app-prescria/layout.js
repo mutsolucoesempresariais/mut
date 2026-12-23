@@ -2165,7 +2165,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 
 /* ---------- Funções da Enfermagem e Acompanhamento ---------- */
 let AG=[],EVO=[],TAR={},agOuv=false;
-function ouvirEquipe(){if(agOuv)return;agOuv=lst('agenda',a=>{AG=a;desenhaJoy();desenhaAcomp();desenhaDap()});lst('evo_enf',a=>{EVO=a;desenhaJoy();desenhaAcomp()});lst('tarefas_enf',a=>{TAR={};a.forEach(x=>TAR[x.id]=x);desenhaJoy();desenhaAcomp()})}
+function ouvirEquipe(){if(agOuv)return;agOuv=lst('agenda',a=>{AG=a;desenhaJoy();desenhaAcomp();desenhaDap();desenhaEnv()});lst('evo_enf',a=>{EVO=a;desenhaJoy();desenhaAcomp()});lst('tarefas_enf',a=>{TAR={};a.forEach(x=>TAR[x.id]=x);desenhaJoy();desenhaAcomp()})}
 const agDia=d=>AG.filter(a=>a.data===d&&a.status!=='cancelado').sort((x,y)=>String(x.hora||'').localeCompare(String(y.hora||'')));
 const diaEst=()=>{const c=TAR.config;const n=c&&Number(c.diaEstoque);return Number.isInteger(n)&&n>=0&&n<=6?n:3};
 const evoDe=(nome,d)=>EVO.some(e=>!e.res&&String(e.paciente||'').trim().toLowerCase()===String(nome||'').trim().toLowerCase()&&e.criado&&isoD(new Date(e.criado))===d);
@@ -2254,11 +2254,9 @@ function desenhaAcomp(){const v=Q('#v-acomp');if(!v||(v.contains(document.active
 /* ---------- Datas de Aplicações (agenda do paciente, um link por paciente) ---------- */
 let PL=[],plOuv=false,dap={pac:'',itens:[],link:'',msg:''};
 async function ouvirPlanos(){if(plOuv)return;plOuv=true;
-  lst('planos',a=>{PL=a;desenhaDap();desenhaAcomp()});
+  lst('planos',a=>{PL=a;desenhaDap();desenhaAcomp();desenhaEnv()});
 }
 const feitasDe=p=>p.feitas||{};
-function itensDoPlano(p){return (p.sessoes||[]).filter(s=>s.data&&!feitasDe(p)[s.id]&&s.data>=hoje()).map(s=>({data:s.data,hora:nH(s.hora),tipo:/consulta/i.test(String(s.tipo||s.nome||s.desc||''))?'Consulta':'Aplicação'}))
-  .sort((a,b)=>(a.data+a.hora).localeCompare(b.data+b.hora))}
 function dapMsg(){const pn=String(dap.pac).trim().split(/\s+/)[0];return 'Oi, '+pn+'! Tudo bem? Aqui está a sua agenda com as datas das próximas consultas. É só abrir e tocar em Salvar em cada data, que ela fica na agenda do seu celular. Qualquer coisa, me chama por aqui. Um abraço!\nDra. Fernanda Cabral\n\nSua agenda no Mut PrescrIA: '+dap.link}
 function waUrl(){const t=Q('#pxDapMsg');const tx=(t&&t.value)||dap.msg||dapMsg();return 'https://wa.me/'+(dap.tel||'')+'?text='+encodeURIComponent(tx)}
 /* Enviar Agenda (23/12): abre o WhatsApp do paciente com a mensagem e o link prontos. Com o banco liberado, é sempre o mesmo link por paciente;
@@ -2278,11 +2276,12 @@ function dapAbre(w,u){if(!w)return false;try{w.opener=null}catch(e){}w.location.
 window.pxEnviaAgendaPode=()=>{try{return dapPode()}catch(e){return false}};
 window.pxEnviaAgenda=async function(n,escolhidas,tel){if(!dapPode()||!n)return;
   const it=(escolhidas||dapDatas(n)).filter(x=>x.data);
-  if(!it.length){try{irPara('dap')}catch(e){}ouvirPlanos();carregaPac(n);T('Sem data marcada daqui para frente. Acrescente a data e toque em Enviar Agenda.');return}
-  const w=dapJanela();dap.pac=n;dap.itens=it.map(x=>({...x,hora:nH(x.hora)}));dap.tel=dapTel(n,tel);dap.link=await dapLink(n,dap.itens);dap.msg=dapMsg();
+  if(!it.length||!escolhidas&&!it.some(x=>x.data>=hoje())){try{irPara('dap')}catch(e){}ouvirPlanos();carregaPac(n);T('Sem data marcada de hoje em diante. Acrescente a data e toque em Enviar Agenda.');return}
+  const t=dapTel(n,tel);if(!t){envPedeTel(n,it);return}return envVai(n,it,t)};
+async function envVai(n,it,tel){const w=dapJanela();dap.pac=n;dap.itens=it.map(x=>({...x,hora:nH(x.hora)}));dap.tel=tel;dap.link=await dapLink(n,dap.itens);dap.msg=dapMsg();
   const u='https://wa.me/'+dap.tel+'?text='+encodeURIComponent(dap.msg);
-  if(dapAbre(w,u)){T(dap.tel?'WhatsApp aberto com a agenda. É só apertar enviar.':'Sem telefone no cadastro: escolha o contato no WhatsApp.');desenhaDapForce()}
-  else{try{irPara('dap')}catch(e){}desenhaDapForce();T('Agenda pronta. Toque em Abrir no WhatsApp.')}};
+  if(dapAbre(w,u)){T(dap.tel?'WhatsApp aberto com a agenda. É só apertar enviar.':'Escolha o contato no WhatsApp.');desenhaDapForce()}
+  else{try{irPara('dap')}catch(e){}desenhaDapForce();T('Agenda pronta. Toque em Abrir no WhatsApp.')}}
 function dapHtml(){
   const nomes=[...new Set((dap.pac?[dap.pac]:[]).concat(PL.map(p=>p.nome).concat(AG.filter(a=>a.data>=hoje()&&a.status!=='cancelado').map(a=>a.paciente))).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt'));
   const ops=nomes.map(n=>`<option${dap.pac===n?' selected':''}>${esc(n)}</option>`).join('');
@@ -2290,7 +2289,7 @@ function dapHtml(){
   const prev=dap.itens.length?`<ol class="pxDapPrev">${dap.itens.map((x,i)=>`<li><b>${i+1}º</b> ${fD(x.data)} · ${semana(x.data)}${x.hora?' · '+esc(hTx(x.hora)):''}</li>`).join('')}</ol>`:'';
   return `<section class="box"><h2>Datas de Aplicações</h2><p class="note">Escolha o paciente, confira as datas e toque em Enviar Agenda. Se mudar alguma data, é só enviar de novo.</p>
   <label for="pxDapPac">Paciente</label><select id="pxDapPac"><option value="">Escolha…</option>${ops}</select>
-  ${dap.pac?`<div class="pxDapL">${lin||'<p class="note">Sem datas futuras no plano. Acrescente abaixo.</p>'}</div><button type="button" data-dapadd="1">+ Acrescentar Data</button>
+  ${dap.pac?`<div class="pxDapL">${lin||'<p class="note">Sem datas marcadas. Acrescente abaixo.</p>'}</div><button type="button" data-dapadd="1">+ Acrescentar Data</button>
   <h3>Como o paciente vai ver</h3>${prev||'<p class="note">Nenhuma data.</p>'}
   <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button type="button" class="pri" data-dapenviar="1"${dap.itens.length?'':' disabled'}>Enviar Agenda</button><button type="button" data-dapgerar="1"${dap.itens.length?'':' disabled'}>Só Gerar o Link</button></div><p class="note">Enviar Agenda abre o WhatsApp com a mensagem e o link prontos${dap.tel?'':' (sem telefone no cadastro: escolha o contato no WhatsApp)'}. Use o WhatsApp do consultório.</p>
   ${dap.link?`<div class="pxDapLink"><p><b>Link:</b> <a href="${esc(dap.link)}" target="_blank" rel="noopener">${esc(dap.link)}</a></p><label for="pxDapMsg">Mensagem para mandar</label><textarea id="pxDapMsg" rows="4">${esc(dap.msg)}</textarea><div class="row" style="gap:8px"><button type="button" class="pri" data-dapcopia="1">Copiar Mensagem</button><a class="btnlink" href="${esc(waUrl())}" target="_blank" rel="noopener">Abrir no WhatsApp</a></div></div>`:''}`:''}</section>`}
@@ -2300,9 +2299,32 @@ function acharPac(n){const L=(window.pxApi&&pxApi.pacientes)||[];const nm=s=>Str
   /* nome curto do plano ("Ana Souza") e nome completo do cadastro ("Ana Maria Souza"): só vale com nome e sobrenome e se for uma pessoa só */
   const a=k.split(' ');if(a.length<2)return null;const w=L.filter(x=>{const b=nm(x.nome).split(' ');return b[0]===a[0]&&a.every(z=>b.includes(z))});return w.length===1?w[0]:null}
 const mesmoPac=(a,b)=>{if(a===b)return true;const x=acharPac(a);return !!x&&x===acharPac(b)};
-function dapDatas(n){const p=PL.find(x=>x.nome===n)||PL.find(x=>mesmoPac(n,x.nome));let it=p?itensDoPlano(p):[];
-  AG.filter(a=>mesmoPac(n,a.paciente)&&a.data>=hoje()&&a.status!=='cancelado').forEach(a=>{const sh=it.find(x=>x.data===a.data&&!x.hora);if(sh){sh.hora=nH(a.hora);return}if(!it.some(x=>x.data===a.data&&x.hora===nH(a.hora)))it.push({data:a.data,hora:nH(a.hora),tipo:/consulta/i.test(String(a.tipo||''))?'Consulta':'Aplicação'})});
-  return it.sort((a,b)=>(a.data+a.hora).localeCompare(b.data+b.hora))}
+/* o tratamento inteiro, da primeira à última data: sessões do plano (as feitas também) e agenda. No mesmo dia, vale o horário da agenda.
+   Sem plano com data, começa na sequência de aplicações da agenda (até 35 dias entre uma e outra). Falta marcada e cancelado não entram. */
+function dapDatas(n){const p=PL.find(x=>x.nome===n)||PL.find(x=>mesmoPac(n,x.nome)),h=hoje();
+  const tipo=t=>/consulta/i.test(String(t||''))?'Consulta':'Aplicação',ses=p?(p.sessoes||[]).filter(s=>/^\d{4}-\d\d-\d\d$/.test(s.data||'')).map(s=>({data:s.data,hora:nH(s.hora),tipo:tipo(s.tipo||s.nome||s.desc)})):[];
+  const ag=AG.filter(a=>/^\d{4}-\d\d-\d\d$/.test(a.data||'')&&a.status!=='cancelado'&&a.presenca!=='faltou'&&mesmoPac(n,a.paciente)).map(a=>({data:a.data,hora:nH(a.hora),tipo:tipo(a.tipo)})).sort((a,b)=>a.data.localeCompare(b.data));
+  let ini=ses.length?ses.map(x=>x.data).sort()[0]:'';if(!ini||ini>h){const f=ag.find(x=>x.data>=h);let c=f?f.data:h;if(!ini)ag.filter(x=>x.data<h&&x.tipo!=='Consulta').reverse().forEach(x=>{if((new Date(c+'T12:00')-new Date(x.data+'T12:00'))/864e5<=35)c=x.data});if(!ini||c<ini)ini=c}
+  const it=ag.filter(x=>x.data>=ini).map(x=>{if(!x.hora){const m=ses.find(y=>y.data===x.data&&y.hora);if(m)return{...x,hora:m.hora}}return x});
+  ses.forEach(x=>{if(!it.some(y=>y.data===x.data))it.push(x)});const v={};
+  return it.filter(x=>{const k=x.data+x.hora;if(v[k])return false;v[k]=1;return true}).sort((a,b)=>(a.data+a.hora).localeCompare(b.data+b.hora))}
+/* lista de pacientes com o botão, para a aba Enviar Agenda dos Planos Ativos e para a tela da enfermagem */
+function envNomes(){const m={};PL.map(p=>p.nome).concat(AG.filter(a=>a.data>=hoje()&&a.status!=='cancelado').map(a=>a.paciente)).filter(Boolean).forEach(n=>{m[dapNome(n)]=1});return Object.keys(m).sort((a,b)=>a.localeCompare(b,'pt'))}
+const envTel=t=>{const d=String(t||'').replace(/^55(?=\d{10,11}$)/,'');return d.length>=10?'('+d.slice(0,2)+') '+d.slice(2,-4)+'-'+d.slice(-4):d};
+function envLinhas(){const L=envNomes();return L.length?'<ul class="pxEnvL">'+L.map(n=>{const it=dapDatas(n),t=dapTel(n);return `<li><div><b>${esc(n)}</b><small>${it.length?it.length+(it.length===1?' data · ':' datas · ')+fD(it[0].data)+(it.length>1?' a '+fD(it[it.length-1].data):''):'Sem data marcada'}</small><small${t?'':' class="pxEnvF"'}>${t?'WhatsApp '+esc(envTel(t)):'Falta o WhatsApp no cadastro'}</small></div><button type="button" class="pri" data-envag="${esc(n)}">Enviar Agenda</button></li>`}).join('')+'</ul>':'<p class="empty">Nenhum paciente com plano ou horário marcado.</p>'}
+window.pxEnvLista=()=>`<section class="card"><h2>Enviar Agenda</h2><p class="note">Um link com todas as datas do tratamento, da primeira à última. O WhatsApp abre com a mensagem pronta e só sai quando você apertar enviar.</p><div data-envlista>${envLinhas()}</div></section>`;
+function desenhaEnv(){QA('[data-envlista]').forEach(x=>{x.innerHTML=envLinhas()});
+  const e=Q('#enfView');if(e&&dapPode()&&!Q('#pxEnvEnf')){const d=document.createElement('details');d.id='pxEnvEnf';d.className='card';d.innerHTML='<summary><b>Enviar Agenda ao Paciente</b></summary><div data-envlista>'+envLinhas()+'</div>';e.insertAdjacentElement('beforebegin',d)}}
+/* falta o WhatsApp: pede ali mesmo; a médica guarda no cadastro, a enfermagem guarda no horário da agenda */
+function envPedeTel(n,it){let d=Q('#pxEnvDlg');if(d)d.remove();const pc=acharPac(n),med=ehMed(),a=AG.filter(a=>mesmoPac(n,a.paciente)&&a.status!=='cancelado'&&a.data>=hoje()).sort((x,y)=>x.data.localeCompare(y.data))[0],guarda=med?!!pc:!!a;
+  d=document.createElement('dialog');d.id='pxEnvDlg';d.setAttribute('data-nosave','');d.innerHTML=`<form><h2>Falta o WhatsApp</h2><p class="note">${esc(n)} está sem telefone no cadastro.</p><label for="pxEnvTel">WhatsApp do paciente, com DDD</label><input id="pxEnvTel" type="tel" inputmode="tel" autocomplete="off" placeholder="(92) 90000-0000">${guarda?'<label class="pxEnvG"><input type="checkbox" id="pxEnvG" checked> '+(med?'Guardar no cadastro':'Guardar no próximo horário da agenda')+'</label>':''}<p class="note" id="pxEnvErr" role="alert"></p><div class="row"><button type="submit" class="pri">Abrir o WhatsApp</button><button type="button" data-envc="1">Escolher o Contato no WhatsApp</button><button type="button" data-envx="1">Cancelar</button></div></form>`;
+  document.body.appendChild(d);const fecha=()=>{try{d.close()}catch(e){}d.remove()};
+  d.querySelector('[data-envx]').onclick=fecha;d.querySelector('[data-envc]').onclick=()=>{fecha();envVai(n,it,'')};d.addEventListener('close',()=>d.remove());
+  d.querySelector('form').addEventListener('submit',e=>{e.preventDefault();const t=Q('#pxEnvTel').value.replace(/\D/g,'').replace(/^55(?=\d{10,11}$)/,'').replace(/^0/,'');if(!/^[1-9]\d9?\d{8}$/.test(t)){Q('#pxEnvErr').textContent='Confira o número: DDD e telefone, como (92) 90000-0000.';return}
+    const g=Q('#pxEnvG')&&Q('#pxEnvG').checked;fecha();envVai(n,it,'55'+t);
+    if(g)(async()=>{try{await pxApi.db.doc(med?'pacientes/'+pc.id:'agenda/'+a.id).update({telefone:envTel(t),...(med?{atualizado:Date.now()}:{})})}catch(x){T('Abri o WhatsApp, mas não consegui guardar o número.')}})()});
+  try{d.showModal()}catch(e){d.setAttribute('open','')}Q('#pxEnvTel').focus()}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-envag]');if(b)pxEnviaAgenda(b.dataset.envag)});
 function carregaPac(n){dap.pac=n;dap.link='';dap.msg='';dap.itens=n?dapDatas(n):[];dap.tel=n?dapTel(n):'';desenhaDapForce();const s=Q('#pxDapPac');if(s)s.focus()}
 document.addEventListener('change',e=>{const t=e.target;if(!t)return;if(t.id==='pxDapPac'){carregaPac(t.value);return}
   if(t.dataset&&t.dataset.dapi!==undefined){const x=dap.itens[+t.dataset.dapi];if(x){x[t.dataset.k]=t.value;dap.link='';dap.itens.sort((a,b)=>(a.data+a.hora).localeCompare(b.data+b.hora));desenhaDapForce()}}});
@@ -2412,6 +2434,8 @@ st.textContent=`.pxFq h2,.pxFq label{margin-top:0}.pxFqLin{margin:10px 0}.pxFqLi
 .pxAcAt{display:flex;flex-wrap:wrap;gap:8px}.pxAcAt button{min-height:44px}.pxAcPac{border-top:1px solid #e3d5bf;margin-top:8px;padding-top:8px}.pxAcPac .pxAcTop{gap:8px;align-items:flex-start}.pxAcPac .pxAcTop button{flex:none}.pxAcAp{margin:4px 0;font-size:14px}.pxAcEvo{margin:6px 0;padding:8px 10px;border-left:3px solid var(--gold,#a8823a)}.pxAcEvo small{color:var(--mut,#7a6450)}.pxAcTx{white-space:pre-wrap;overflow-wrap:anywhere}
 .pxTreino summary{cursor:pointer;padding:4px 0}.pxTreino h3{margin:14px 0 4px;font-size:16px}.pxTreino p{margin:0 0 6px}
 .pxDapLink a{overflow-wrap:anywhere}
+.pxEnvL{list-style:none;margin:10px 0 0;padding:0}.pxEnvL li{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:12px 0;border-top:1px solid #eadfcd}.pxEnvL li>div{flex:1 1 200px;min-width:0}.pxEnvL small{display:block;color:var(--mut)}.pxEnvL .pxEnvF{color:#8a5a00;font-weight:600}
+#pxEnvEnf{padding:14px 18px;margin-bottom:16px}#pxEnvEnf summary{cursor:pointer;min-height:32px}#pxEnvDlg{border:1px solid var(--line);border-radius:16px;padding:22px;width:min(440px,92vw);box-sizing:border-box;background:var(--card);color:var(--ink)}#pxEnvDlg input[type=tel]{width:100%;box-sizing:border-box}#pxEnvDlg .pxEnvG{display:flex;gap:8px;align-items:center;margin:12px 0 0}#pxEnvDlg .pxEnvG input{width:auto}#pxEnvDlg .row{gap:8px;flex-wrap:wrap;margin-top:12px}
 .pxDapIt{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1.2fr) auto;gap:6px;align-items:center;margin:0;padding:8px 0;border-bottom:1px solid #eadfcd}.pxDapIt>*{width:auto!important;min-width:0;margin:0!important}@media(max-width:520px){.pxDapIt{grid-template-columns:1fr 1fr}.pxDapIt button{justify-self:start}}.pxDapIt input,.pxDapIt select{min-height:42px}.pxDapPrev{padding-left:0;list-style:none}.pxDapPrev li{padding:6px 0;border-bottom:1px solid #eee}.pxDapLink{margin-top:12px;border:1px solid #b28934;border-radius:10px;padding:10px}.pxDapLink textarea{width:100%}
 #pxMic{position:absolute;z-index:9500;width:34px;height:34px;border-radius:50%;border:1px solid #b28934;background:#fffdf9;font-size:17px;line-height:1;padding:0;cursor:pointer}#pxMic.on{background:#b28934;color:#fff}
 @media print{#pxVencAviso,#pxMic{display:none!important}}`;
@@ -2430,7 +2454,7 @@ function registra(){
   if(ehEnf()){const be=Q('#pxLado [data-main="est"]');if(be)be.hidden=false}
   if(!pronto){pronto=true;ouvirEst();if(daEquipe()){ouvirEquipe();ouvirPlanos()}const h=location.hash.slice(1);if(TELAS.some(t=>t[0]===h&&t[3]())){try{irPara(h)}catch(e){}}}
   {const n=Q('#agNovo');if(n&&dapPode()&&!Q('#agEnvAg')){const x=document.createElement('button');x.type='button';x.id='agEnvAg';x.textContent='Enviar Agenda';n.insertAdjacentElement('beforebegin',x);try{pxApi.drawAgenda&&pxApi.drawAgenda()}catch(e){}}}
-  desenhaFq();desenhaJoy();desenhaAcomp();desenhaDapForce();return true}
+  desenhaFq();desenhaJoy();desenhaAcomp();desenhaDapForce();desenhaEnv();try{pxApi.drawPlanos&&dapPode()&&pxApi.drawPlanos()}catch(e){}return true}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#pxLado [data-main]');if(!b)return;const k=b.getAttribute('data-main');
   if(k==='estf')desenhaFq();if(k==='joy')desenhaJoy();if(k==='acomp')desenhaAcomp();if(k==='dap'){ouvirPlanos();desenhaDapForce()}});
 let tent=0;function start(){const iv=setInterval(()=>{tent++;if(registra()||tent>240)clearInterval(iv)},500);
