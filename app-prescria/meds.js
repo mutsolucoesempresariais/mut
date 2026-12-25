@@ -85,6 +85,8 @@ function formaLegivel(c){
   return '';
 }
 function doseLegivel(c){
+  /* associação: mostra todas as concentrações (antes saía só a primeira: 500 mg + 30 mg virava 500 mg) */
+  if(/\+/.test(String(c||''))){const k=String(c).toUpperCase().match(/^\s*[\d.,+()\s\/]*(?:(?:MG|MCG|G|UI|ML)\b[\d.,+()\s\/]*)+/);if(k)return k[0].replace(/(\d)\s*(MG|MCG|G|ML|UI)\b/g,'$1 $2').replace(/\s*\+\s*/g,' + ').replace(/\s*\/\s*/g,'/').replace(/\s+/g,' ').replace(/UI/g,'@').toLowerCase().replace(/@/g,'UI').replace(/ml\b/g,'mL').trim()}
   const s=String(c||'').replace(/(\d)(MG|MCG|G|ML|UI)\b/g,'$1 $2');
   const m=s.match(/^\s*[\d.,+() ]*\d\s*(MG|MCG|G|UI|%)(\s*\/\s*(ML|G|DOSE))?|^\s*\([\d\s.,+]+\)\s*(MG|MCG|G|UI)(\s*\/\s*(ML|G))?/i);
   return m?m[0].trim().toLowerCase().replace(/\s*\/\s*/g,'/').replace(/\s+/g,' '):'';

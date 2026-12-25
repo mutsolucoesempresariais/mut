@@ -1939,6 +1939,7 @@ function reaisExt(v){const u=['','um','dois','três','quatro','cinco','seis','se
 function drawRcb(){if(!$('#rcbLista')||fSeg!=='rcb')return;const mes=$('#fMes').value||mesAtual();
   const l=lanc.filter(x=>x.status==='pago'&&(x.data||'').slice(0,7)===mes).sort((a,b)=>String(b.data).localeCompare(String(a.data)));
   $('#rcbLista').innerHTML=l.length?l.map(x=>`<div class="flin"><div><b>${esc(x.paciente)}</b><small>${esc(x.descricao)} · ${esc(fmtData(x.data))} · ${esc(x.forma||'')}${x.recibo?' · recibo emitido':''}</small></div><div class="row" style="gap:6px"><span class="v">${brl(x.valor)}</span><button class="sm" data-rcb="${esc(x.id)}">Baixar Recibo</button></div></div>`).join(''):'<p class="note" style="margin:0">Nenhum pagamento recebido neste mês.</p>'}
+window.pxRxApi={emitir:(...x)=>emitir(...x),folhaHTML:p=>folhaHTML(p),modeloB:b=>modeloB(b),prefill:(b,f)=>prefill(b,f),pacNome:()=>pacNome(),dataSel:()=>dataSel(),extenso:n=>extenso(n),fViaDe:f=>fViaDe(f),injCat:()=>injCatalogo(),toast:t=>toast(t),get historico(){return historico},get formulas(){return formulas},get medDb(){return medDb}};
 window.pxApi={get drawPlanos(){try{return drawPlanos}catch(e){}},get drawAgenda(){try{return drawAgenda}catch(e){}},get pacientes(){try{return pacientes}catch(e){}},get lanc(){try{return lanc}catch(e){}},get caixa(){try{return caixa}catch(e){}},get pcSel(){try{return pcSel}catch(e){}},get dl(){try{return dl}catch(e){}},get toast(){try{return toast}catch(e){}},get baixarRecibo(){try{return baixarRecibo}catch(e){}},get reaisExt(){try{return reaisExt}catch(e){}},get nomeArq(){try{return nomeArq}catch(e){}},get pdfDoc(){try{return pdfDoc}catch(e){}},get db(){try{return db}catch(e){}},get ABAS(){try{return ABAS}catch(e){}},get PERFIS(){try{return PERFIS}catch(e){}},get historico(){try{return historico}catch(e){}},get rxB(){try{return rxB}catch(e){}},get docB(){try{return docB}catch(e){}},get formulas(){try{return formulas}catch(e){}}};
 async function baixarRecibo(id){const l=lanc.find(x=>x.id===id);if(!l)return;if(!window.jspdf){toast('PDF ainda carregando');return}if(!dl){toast('Download indisponível nesta tela');return}
   const p=pacientes.find(x=>norm(x.nome)===norm(l.paciente))||{};
@@ -2812,7 +2813,8 @@ try{new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData'){co
 tcAll(document.body);
 
 </script>
-<script src="meds.js?v=20261221f"></script>
+<script src="meds.js?v=20261225a"></script>
+<script src="receita.js?v=20261225a"></script>
 <script src="esp.js?v=20261221f"></script>
 <script src="nf.js?v=20261223h"></script>
 <style id="pxA4Ctrl">
