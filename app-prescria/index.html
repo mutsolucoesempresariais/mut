@@ -836,6 +836,7 @@ async function emitir(tipo,titulo,paginas,assinar){
   paginas=edApply(paginas);
   const nome=pacNome();
   if(!nome){toast('Escreva o nome do paciente');$('#pac').focus();return}
+  if(window.__pxSoSalvar)return window.__pxSoSalvar(tipo,titulo,paginas,nome);
   if(!window.jspdf){toast('PDF ainda carregando');return}
   if(!dl){toast('Download indisponível nesta tela');return}
   const doc=pdfDoc(paginas);
@@ -1595,7 +1596,7 @@ function drawPacDet(){pcEspera={};fichaLembra();
   <div id="evoBox"></div>
   <div id="resBox"></div>
   <div id="ctrBox"></div>
-  <h3>Histórico</h3><ul class="hist">${h.filter(x=>!x.cancelado||window.__pxVerCanc).map(x=>`<li${x.cancelado?' class="pxCanc"':''}><div style="min-width:0"><b>${esc(x.tipo)}</b><small>${esc(fmtData(x.data))}${x.paginas?.[0]?.blocos?.[0]?' · '+esc(String(x.paginas[0].blocos[0].h||x.paginas[0].blocos[0].t||'').split('\n')[0].slice(0,60)):''}</small></div><span style="display:flex;gap:6px;flex-shrink:0;align-items:center"><button class="sm" data-hpdf="${esc(x.id)}">Baixar PDF</button><button class="sm" type="button" data-hcanc="${esc(x.id)}" data-c="${x.cancelado?1:0}">${x.cancelado?'Desfazer':'Cancelar'}</button></span></li>`).join('')||'<li class="empty">Nada ainda. Receitas, pedidos e documentos aparecem aqui quando você baixa ou assina.</li>'}${window.pxHistTog?window.pxHistTog(h):''}</ul>`}</div>`;
+  <h3>Histórico</h3><ul class="hist">${h.filter(x=>!x.cancelado||window.__pxVerCanc).map(x=>`<li${x.cancelado?' class="pxCanc"':''}><div style="min-width:0"><b>${window.pxSemAss?pxSemAss.rotulo(x):esc(x.tipo)}</b><small>${esc(fmtData(x.data))}${x.paginas?.[0]?.blocos?.[0]?' · '+esc(String(x.paginas[0].blocos[0].h||x.paginas[0].blocos[0].t||'').split('\n')[0].slice(0,60)):''}</small></div><span style="display:flex;gap:6px;flex-shrink:0;align-items:center">${window.pxSemAss?pxSemAss.botao(x):''}<button class="sm" data-hpdf="${esc(x.id)}">Baixar PDF</button><button class="sm" type="button" data-hcanc="${esc(x.id)}" data-c="${x.cancelado?1:0}">${x.cancelado?'Desfazer':'Cancelar'}</button></span></li>`).join('')||'<li class="empty">Nada ainda. Receitas, pedidos e documentos aparecem aqui quando você baixa ou assina.</li>'}${window.pxHistTog?window.pxHistTog(h):''}</ul>`}</div>`;
   drawEvo();drawRes();try{drawCtrPac(p)}catch(e){}if(typeof autoPac==='function')autoPac(p);
   $('#pcForm').addEventListener('submit',async e=>{e.preventDefault();if(!db){toast('Sem conexão para salvar agora');return}
     const d={};PCAMPOS.forEach(([k])=>d[k]=$('#pc-'+k).value.trim());if(!d.nome)return;
@@ -1614,7 +1615,7 @@ $('#pcLista').addEventListener('click',e=>{const li=e.target.closest('[data-pc]'
 $('#pcLista').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.pc)e.target.click()});
 $('#pcDet').addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
   if(t.dataset.go){const p=pacientes.find(x=>x.id===pcSel);if(p){$('#pac').value=p.nome;onPac()}irPara(t.dataset.go);return}
-  if(t.dataset.hpdf){const h=historico.find(x=>x.id===t.dataset.hpdf);if(!h||!window.jspdf||!dl){toast('PDF indisponível agora');return}try{await dl.save({filename:nomeArq(h.tipo,h.paciente,h.data,false),data:pdfDoc(h.paginas||[]).output('blob')})}catch{toast('Download cancelado')}}
+  if(t.dataset.hpdf){const h=historico.find(x=>x.id===t.dataset.hpdf);if(!h||!window.jspdf||!dl){toast('PDF indisponível agora');return}try{await dl.save({filename:nomeArq(h.tipo,h.paciente,h.data,false),data:(window.pxSemAss?pxSemAss.semImagem(h,()=>pdfDoc(h.paginas||[])):pdfDoc(h.paginas||[])).output('blob')})}catch{toast('Download cancelado')}}
 });
 window.pxOriImpl=()=>{try{return orientImpl()}catch(e){return ''}};
 window.pxLimpaTudo=function(){escolhidas=[];try{edLimpa()}catch(e){}try{exSel=[];kitAtivo=null}catch(e){}[rxB,docB].forEach(B=>{if(B)try{B.set(B.tipo)}catch(e){}});try{const i=document.getElementById('exInd');if(i)i.value='';const o=document.getElementById('exObs');if(o)o.value=''}catch(e){}try{drawCat();drawKits()}catch(e){}try{renderReceita()}catch(e){}try{drawEx()}catch(e){}try{autoAgenda()}catch(e){}};
@@ -1708,7 +1709,7 @@ function row(p,s,showName){
   const when=s.data?fmt(s.data)+(s.hora?' · '+esc(s.hora):''):esc(s.semdata||'Data a definir');
   let who='';
   if(x){who='<div class="who">'+(x.em?'Feita em '+ddmm(x.em)+' · ':'')+'Quem fez: '+pessoasFez(x.por).map(n=>`<button class="sm" data-pid="${esc(p.id)}" data-sid="${esc(s.id)}" data-who="${n}" aria-pressed="${x.por===n}">${n}</button>`).join('')+'</div>'}
-  return `<li class="${x?'on':''}${late?' late':''}"><button class="dot" data-pid="${esc(p.id)}" data-sid="${esc(s.id)}" aria-pressed="${!!x}" aria-label="Marcar ${esc(s.nome)} de ${esc(p.nome)}">${x?'✓':''}</button><div class="d">${showName?`<div class="pname">${esc(p.nome)}</div>`:''}<div class="when">${esc(s.nome)} <small>· ${when}${late?' · atrasada':''}</small></div><div class="items">${(s.itens||[]).map(esc).join(' · ')}</div>${who}${showName&&!(perfil==='med'&&!papelFixo)?'':`<div class="who"><button class="sm" data-eds="${esc(s.id)}" data-pid="${esc(p.id)}">${showName?(s.data?'Mudar Data':'Marcar Data'):'Editar sessão'}</button></div>`}</div></li>`;
+  return `<li class="${x?'on':''}${late?' late':''}"><button class="dot" data-pid="${esc(p.id)}" data-sid="${esc(s.id)}" aria-pressed="${!!x}" aria-label="Marcar ${esc(s.nome)} de ${esc(p.nome)}">${x?'✓':''}</button><div class="d">${showName?`<div class="pname">${esc(p.nome)}</div>`:''}<div class="when">${esc(s.nome)} <small>· ${when}${late?' · atrasada':''}</small></div><div class="items">${(s.itens||[]).map(esc).join(' · ')}</div>${who}${showName&&!(perfil==='med'&&!papelFixo)?'':`<div class="who"><button class="sm" data-eds="${esc(s.id)}" data-pid="${esc(p.id)}">${showName?(s.data?'Mudar Data':'Marcar Data'):'Editar sessão'}</button>${showName?` <button class="sm" data-eds="${esc(s.id)}" data-pid="${esc(p.id)}">Editar Sessão</button>`:''}</div>`}</div></li>`;
 }
 function orcTotal(p){return (p.orcamento?.itens||[]).reduce((t,i)=>t+(i.cortesia?0:Number(i.valor)||0),0)}
 function orcHTML(p){
@@ -2814,7 +2815,8 @@ tcAll(document.body);
 
 </script>
 <script src="meds.js?v=20261225a"></script>
-<script src="receita.js?v=20261225b"></script>
+<script src="receita.js?v=20261225c"></script>
+<script src="salvar.js?v=20261225a"></script>
 <script src="esp.js?v=20261221f"></script>
 <script src="nf.js?v=20261223h"></script>
 <style id="pxA4Ctrl">

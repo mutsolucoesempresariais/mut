@@ -7,7 +7,7 @@
 'use strict';
 if(window.MutReceita)return;
 const NOME='Mut Receita';
-const VER='20261225b';
+const VER='20261225c';
 
 const A=()=>window.pxRxApi||null;
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -151,7 +151,7 @@ function lerMeus(){const a=A();if(!a)return;const H=a.historico||[],F=a.formulas
   const sig=[H.length,F.length,D.length,I.length,(H[0]||{}).id].join('|');if(sig===meusSig)return;meusSig=sig;
   const M=new Map(),poe=o=>{if(!o.nome||o.nome.length>140)return;const k=norm(o.nome)+'|'+norm(o.pos);const v=M.get(k);if(!v)M.set(k,{...o,vez:1});else{v.vez++;if((o.em||0)>(v.em||0)){v.em=o.em;v.qtd=o.qtd||v.qtd}}};
   D.filter(x=>!x.removido).forEach(x=>{const ds=(x.doses||[]).length?x.doses:[''];ds.forEach(d=>{const ps=[x.pos,...(x.poss||[])].filter(Boolean);[...new Set(ps.length?ps:[''])].forEach(p=>poe({nome:[x.nome,d,x.forma].filter(Boolean).join(' '),via:(x.vias||[])[0]||'Oral',qtd:x.qtd||'1 caixa',pos:p,de:'Seus medicamentos',em:x.atualizado||0}))})});
-  H.forEach(h=>{const tp=norm(h.tipo),tt=norm(h.titulo);if(/implante|exame|atestado|declara|relatorio|orienta|encaminha|recibo|plano|termo|cartao/.test(tp+' '+tt))return;
+  H.forEach(h=>{if(h.situacao==='sem_assinatura')return;const tp=norm(h.tipo),tt=norm(h.titulo);if(/implante|exame|atestado|declara|relatorio|orienta|encaminha|recibo|plano|termo|cartao/.test(tp+' '+tt))return;
     const pg=(h.paginas||[])[0];if(!pg)return;const em=h.criado||0;let viaCab='';
     (pg.blocos||[]).forEach(b=>{const hd=String(b.h||''),tx=String(b.t||'');if(/^orienta/i.test(hd))return;
       if(hd&&/^\s*\d+[.)]/.test(hd)){if(tp.includes('manipulad')||/formula manipulada/i.test(norm(pg.sub)))return;const c=corpo(tx);poe({nome:limpaNum(hd),...c,via:c.via||viaDe(pg.sub),de:'Já prescrito pela senhora',em});return}
@@ -392,5 +392,5 @@ let ligado=false;
 function poe(){if(!pode()||!A()){if(box)box.hidden=true;return}if(!monta())return;if(!ligado){ligado=true;liga();desenha();setTimeout(()=>{carrega().catch(()=>{})},1500)}box.hidden=false}
 let n=0;const iv=setInterval(()=>{n++;poe();if(ligado&&n>40||n>400)clearInterval(iv)},500);
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='perfil')setTimeout(poe,60)});
-window.MutReceita={nome:NOME,carrega,procura:q=>procura(q,true).l,grupos:()=>grupos,classe,doGrupo,estado:()=>S,daBula,opcoesBula};
+window.MutReceita={nome:NOME,pode,carrega,procura:q=>procura(q,true).l,grupos:()=>grupos,classe,doGrupo,estado:()=>S,daBula,opcoesBula};
 })();
