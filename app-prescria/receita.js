@@ -7,7 +7,7 @@
 'use strict';
 if(window.MutReceita)return;
 const NOME='Mut Receita';
-const VER='20261225a';
+const VER='20261225b';
 
 const A=()=>window.pxRxApi||null;
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -144,6 +144,7 @@ const viaDe=t=>{for(const [r,v] of VIADE)if(r.test(t||''))return v;return ''};
 function corpo(t){let via='',qtd='';const pos=[];String(t||'').split('\n').forEach(l=>{let x=l.trim();if(!x)return;
     if(/^(via|uso)\s/i.test(x)&&x.length<90&&!/tomar|aplicar/i.test(x)){via=via||viaDe(x);const q=x.match(/quantidade:\s*(.+)$/i)||x.match(/·\s*(\d+\s*\([^)]*\)\s*ampolas?)/i);if(q)qtd=qtd||q[1].trim();return}
     if(/^quantidade:/i.test(x)){qtd=qtd||x.replace(/^quantidade:\s*/i,'');return}
+    if(/^\d+\s*(\([^)]*\)\s*)?(ampola|caixa|frasco|caneta|bisnaga|unidade|comprimido|c[aá]psula|envelope)s?\.?$/i.test(x)){qtd=qtd||x.replace(/\.$/,'');return}
     x=x.replace(/^(posologia|modo de uso|modo de usar|uso):\s*/i,'');if(x)pos.push(x)});return {via,qtd,pos:pos.join('\n')}}
 let meus=[],meusSig='';
 function lerMeus(){const a=A();if(!a)return;const H=a.historico||[],F=a.formulas||[],D=a.medDb||[];let I=[];try{I=a.injCat()||[]}catch(e){}
@@ -157,7 +158,7 @@ function lerMeus(){const a=A();if(!a)return;const H=a.historico||[],F=a.formulas
       if(hd&&/^uso /i.test(hd))viaCab=viaDe(hd);
       if(tp.includes('controle')&&!/^\s*\d+[.)]/m.test(tx)){const ls=tx.split('\n').filter(x=>x.trim());if(ls.length)poe({nome:ls[0].trim(),...corpo(ls.slice(1).join('\n')),de:'Já prescrito pela senhora',em});return}
       if(/^\s*\d+[.)]\s/m.test(tx))tx.split(/^(?=\s*\d+[.)]\s)/m).forEach(p=>{if(!/^\s*\d+[.)]\s/.test(p))return;const ls=p.split('\n');let n=limpaNum(ls[0]);let q='';n=n.replace(/\s*\((\d+[^)]*)\)\s*$/,(_,x)=>{if(/caixa|frasco|unidade|comprimid|c[aá]psula|ampola|bisnaga/i.test(x)){q=x;return ''}return _});
-        let v='';n=n.replace(/\s*\((uso [^)]*)\)\s*$/i,(_,x)=>{v=viaDe(x);return ''}).replace(/\s+[\u2013\u2014-]\s+/g,' ');const c=corpo(ls.slice(1).join('\n'));poe({nome:n,via:c.via||v||viaCab,qtd:c.qtd||q,pos:c.pos,de:'Já prescrito pela senhora',em})})})});
+        let v='';n=n.replace(/\s*\((uso .*)\)\s*$/i,(_,x)=>{v=viaDe(x);return ''}).replace(/\s+[\u2013\u2014-]\s+/g,' ');const c=corpo(ls.slice(1).join('\n'));poe({nome:n,via:c.via||v||viaCab,qtd:c.qtd||q,pos:c.pos,de:'Já prescrito pela senhora',em})})})});
   F.filter(f=>f.cat!=='Orientações'&&f.cat!=='Plano Alimentar').forEach(f=>{let v='';try{v=viaDe(a.fViaDe(f))}catch(e){}poe({nome:f.apelido,comp:f.composicao||'',via:v||'Oral',qtd:f.quantidade||'',pos:f.posologia||'',de:'Sua fórmula manipulada',em:f.atualizado||0,formula:1})});
   I.forEach(x=>poe({nome:[x.nome,x.conc].filter(Boolean).join(' '),via:(x.vias||[])[0]||'',vias:x.vias,qtd:'',pos:'',de:'Seus injetáveis',em:0,inj:1}));
   meus=[...M.values()].map(o=>({...o,nn:norm(o.nome),cn2:norm(o.comp||'')}))}
@@ -231,9 +232,9 @@ function doGrupo(g){const conc=g.conc,nome=[g.nome,conc,g.forma].filter(Boolean)
   if(pre){const cabe=g.packs.filter(p=>/^\d+$/.test(p)&&+p>=pre).sort((a,b)=>a-b)[0];q=cabe?qtdTxt(cabe,g.fi):pre+' '+(pre===1?g.fi.un:g.fi.uns);if(!packs.includes(q))packs.unshift(q)}
   const qs=packs.length?(cont?['1 caixa','2 caixas',...packs]:packs):(g.dermo?['1 unidade','2 unidades']:['1 caixa','2 caixas']);
   return {nome:g.dermo?g.nome+' ('+g.marca+')':nome,comp:'',via:g.fi.via||'',vias:g.fi.vias||[],qtd:q,qs,pos:usa?usa.t:'',ops,tipo:c==='dup'?'simples':c,cls:c,ce,origem:usa?(usa.meu?'meu':'bula'):'',sub:[g.pa&&norm(g.pa)!==g.nn?g.pa:'',g.tipo&&g.tipo!=='-'?g.tipo:''].filter(Boolean).join(' · ')}}
-function doMeu(o){const c=classe(o.nome+' '+(o.comp||''),0,(o.nome.match(/\d[\d.,]*\s*(?:mcg|mg|g)\b/i)||[''])[0]);
+function doMeu(o){const ij=o.inj||/intram|subcut|endov|intrad/i.test(o.via||'');const c=classe(o.nome+' '+(o.comp||''),0,(o.nome.match(/\d[\d.,]*\s*(?:mcg|mg|g)\b/i)||[''])[0]);
   let ops=[];if(o.pos)ops.push({t:o.pos,ok:true,meu:1,para:[o.de]});meus.filter(x=>x!==o&&x.nn===o.nn&&x.pos).slice(0,3).forEach(x=>{if(!ops.some(y=>y.t===x.pos))ops.push({t:x.pos,ok:true,meu:1,para:[x.de]})});
-  return {nome:o.nome,comp:o.comp||'',via:o.via||'',vias:o.vias||(o.via?[o.via]:[]),qtd:o.qtd||(o.formula?'':'1 '+(o.inj?'ampola':'caixa')),qs:o.formula?[]:o.inj?['1 ampola','2 ampolas','4 ampolas']:['1 caixa','2 caixas'],pos:o.pos||'',ops,tipo:c==='dup'?'simples':c,cls:c,origem:o.pos?'meu':'',sub:o.de}}
+  return {nome:o.nome,comp:o.comp||'',via:o.via||'',vias:o.vias||(o.via?[o.via]:[]),qtd:o.qtd||(o.formula?'':'1 '+(ij?'ampola':'caixa')),qs:o.formula?[]:ij?['1 ampola','2 ampolas','4 ampolas']:['1 caixa','2 caixas'],pos:o.pos||'',ops,tipo:c==='dup'?'simples':c,cls:c,origem:o.pos?'meu':'',sub:o.de}}
 function doTexto(t){const c=classe(t,0,'');return {nome:t.trim().replace(/^./,x=>x.toUpperCase()),comp:'',via:'Oral',vias:[],qtd:'',qs:['1 caixa','30 cápsulas','60 cápsulas'],pos:'',ops:[],tipo:c==='dup'?'simples':c,cls:c,origem:'',sub:'Escrito pela senhora'}}
 
 /* ---------- documentos: cada remédio no receituário certo ---------- */
