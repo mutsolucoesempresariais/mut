@@ -104,6 +104,8 @@ async function salva(){
   if(r.nao.length){S.itens=r.nao.map(x=>({id:x.id,qtd:x.qtd}));S.msg=(r.ok.length?r.ok.length+' já saíram. ':'')+'Estes não foram salvos: confira e tente de novo.';painel();return}
   S={aberto:false,pac:'',mot:'uso',tx:'',itens:[],msg:'',grava:false};painel();T('Saída registrada. O saldo já baixou.')}
 window.pxSaidaItem=id=>{S.aberto=true;S.itens.push({id,qtd:1});S.msg='';painel();const b=Q('#pxSaida');if(b)b.scrollIntoView({behavior:'smooth',block:'start'})};
+/* escolhido na lista de produtos: entra mais uma linha para conferir, sem perder o que já estava escrito */
+window.pxSaidaMais=id=>{const x=S.itens.find(i=>i.id===id);if(x)x.qtd=(Number(x.qtd)||0)+1;else S.itens.push({id,qtd:1});S.msg='Confira item e quantidade. Nada foi salvo ainda.';painel()};
 window.pxSaidaRapida=(i,q)=>registra([{estId:i.id,nome:i.nome||'',qtd:q,unidade:i.unidade||'',lote:i.lote||''}],{motivo:'uso'});
 
 /* ---------- preço de custo de cada item (só na conta da médica) ---------- */

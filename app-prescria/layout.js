@@ -3007,6 +3007,7 @@ function montarEnf(alvoTx,silencioso){const box=Q('#pxEnfPro');if(!box)return fa
   const sv=[['PA',v('pa'),' mmHg'],['FC',v('fc'),' bpm'],['FR',v('fr'),' irpm'],['Temp.',v('tax'),' °C'],['SatO₂',v('sat'),'%'],['Glicemia',v('hgt'),' mg/dL'],['Peso',v('peso'),' kg']].filter(x=>x[1]).map(x=>x[0]+' '+x[1]+x[2]);
   const L=[];if(sv.length)L.push('Sinais vitais: '+sv.join(', ')+'.');
   const pr=sel('Procedimento');if(pr.length)L.push('Procedimento: '+pr.join(', ')+(v('prod')?' ('+v('prod')+(v('lote')?', lote '+v('lote'):'')+(v('val')?', validade '+fD(v('val')):'')+')':'')+'.');
+  else if(v('prod'))L.push('Produto aplicado: '+v('prod')+(v('lote')?', lote '+v('lote'):'')+(v('val')?', validade '+fD(v('val')):'')+'.');
   const lc=sel('Local');if(lc.length)L.push('Local: '+lc.join(', ')+'.');
   const cf=sel('Como Ficou');if(cf.length)L.push('Evolução: '+cf.join(', ')+'.');
   const or=sel('Orientações');if(or.length)L.push(or.join('. ')+'.');
