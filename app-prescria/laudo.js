@@ -56,7 +56,7 @@ function entende(linhas){
     const k=NOR(nome)+'|'+UNI(m[4]).toLowerCase();if(vistos.has(k))continue;vistos.add(k);
     let r={refMin:null,refMax:null};
     if(R.length===1||R.slice(1).every(x=>x.index>m.index)){const resto=l.slice(m.index+m[0].length);const outroValor=R.length>1&&!/refer|vr|\ba\b|até|inferior|superior|menor|maior|[<>]/i.test(l.slice(m.index+m[0].length,R[1].index+R[1][0].length));if(!outroValor)r=ref(resto);
-      if(r.refMin==null&&r.refMax==null&&!r.varias&&!outroValor){let t='',abriu=/refer|\bvr\b/.test(NOR(resto));for(let j=i+1;j<L.length&&j<=i+10;j++){const x=NOR(L[j]);if(!x){if(abriu)break;continue}if(/refer|\bvr\b/.test(x))abriu=true;else if(!abriu){if(SO(VU,L[j]).length||EHEX.test(x))break;continue}else if(!TABELA.test(x)&&!/^\W*\d/.test(x))break;t+=' ; '+L[j]}
+      if(r.refMin==null&&r.refMax==null&&!r.varias&&!outroValor){let t='',abriu=/refer|\bvr\b/.test(NOR(resto));for(let j=i+1;j<L.length&&j<=i+10;j++){const x=NOR(L[j]);if(!x){if(abriu)break;continue}if(EHEX.test(x)&&!TABELA.test(x)&&SO(VU,L[j]).length)break;if(/refer|\bvr\b/.test(x))abriu=true;else if(!abriu){if(SO(VU,L[j]).length||EHEX.test(x))break;continue}else if(!TABELA.test(x)&&!/^\W*\d/.test(x))break;t+=' ; '+L[j]}
         if(abriu&&t)r=ref(t.replace(/^\W*\d{2}\/\d{2}\/\d{4}/,''))}}
     itens.push({exame:nome,valor,unidade:UNI(m[4]).slice(0,20),refMin:r.refMin,refMax:r.refMax});if(do_cab)cab='';if(itens.length>=80)break}
   return{data:dataDe(L),itens,pulou};
