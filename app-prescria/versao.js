@@ -14,16 +14,19 @@ const mexidos=new Map();
 
 /* ---------- posso recarregar agora? ---------- */
 const campo=el=>el&&el.tagName&&/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)&&!/^(perfil|mrxQ)$/.test(el.id)&&(el.type||'')!=='search';
-['input','change'].forEach(n=>document.addEventListener(n,e=>{const el=e.target;gesto=Date.now();if(campo(el)||(el&&el.isContentEditable))mexidos.set(el,Date.now())},true));
+['input','change'].forEach(n=>document.addEventListener(n,e=>{const el=e.target;if(!e.isTrusted&&!(el.closest&&el.closest('#v-receitas,[contenteditable]')))return;if(e.isTrusted)gesto=Date.now();if(campo(el)||(el&&el.isContentEditable))mexidos.set(el,Date.now())},true));
 ['pointerdown','keydown','wheel','touchstart'].forEach(n=>document.addEventListener(n,()=>{gesto=Date.now()},{capture:true,passive:true}));
-document.addEventListener('px-salvo',()=>{for(const el of mexidos.keys())if(el.id==='pac'||(el.closest&&el.closest('#v-receitas')))mexidos.delete(el)});
+document.addEventListener('px-salvo',()=>{for(const el of mexidos.keys())if(/^(pac|pxIdIn|data)$/.test(el.id)||(el.closest&&el.closest('#v-receitas')))mexidos.delete(el)});
 let sons=[];try{const m=navigator.mediaDevices,g=m&&m.getUserMedia;if(g)m.getUserMedia=function(){const p=g.apply(m,arguments);p.then(s=>sons.push(s)).catch(()=>{});return p}}catch(e){}
+/* o PrescrIA já guarda sozinho o que se digita fora das áreas data-nosave e devolve ao reabrir: ali basta esperar meia hora */
+const guardado=el=>/^(pac|pxIdIn)$/.test(el.id)||!el.closest('[data-nosave]');
 function ocupado(){
   if(document.querySelector('dialog[open],#pxIA,#pxPronto,#pxGate input[autocomplete="new-password"]'))return true;
   if(sons.some(s=>s.getTracks().some(t=>t.readyState==='live')))return true;
   try{if(escolhidas.length)return true}catch(e){}
   for(const [el,t] of mexidos){if(!el.isConnected){mexidos.delete(el);continue}
     if(el.tagName==='SELECT'||/^(checkbox|radio|range|color|date|time|month)$/.test(el.type||'')){if(Date.now()-t<10*MIN)return true;continue}
+    if(!el.isContentEditable&&guardado(el)&&Date.now()-t>30*MIN)continue;
     if(String(el.isContentEditable?el.textContent:el.value).trim())return true}
   return false}
 const parado=()=>document.hidden||!gesto||Date.now()-gesto>MIN;
