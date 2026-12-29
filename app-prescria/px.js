@@ -130,7 +130,7 @@ async function sair(){try{Object.keys(localStorage).filter(k=>k.startsWith('px-r
 const cache={},cacheSig={},ouvintes={},carregando={};
 const snap=lista=>({docs:lista.map(r=>({id:r.id,exists:true,data:()=>JSON.parse(JSON.stringify(r.data))})),size:lista.length,empty:!lista.length});
 /* dinheiro é só da conta da médica: no login da enfermagem o app nem pede estes dados (além da trava do banco) */
-const SO_MED=['financeiro','caixa','contas_fixas','est_custo','orcamentos'],SO_MED_DOC=['config/nfse','config/orcPrecos'];
+const SO_MED=['financeiro','caixa','contas_fixas','est_custo','orcamentos','tabela_planos'],SO_MED_DOC=['config/nfse','config/orcPrecos'];
 async function buscar(col){
   if(PX.papel==='enf'&&SO_MED.includes(col))return[];
   if(col==='planos'&&PX.papel==='enf'){const {data,error}=await sb.rpc('px_planos_enf');if(error)throw error;return data||[]}
