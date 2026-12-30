@@ -45,7 +45,7 @@ const CSS=`:host{display:block}*{box-sizing:border-box;min-width:0;font-variant-
 .fr{display:block;text-align:center;font:italic 500 18px/1.3 "Cormorant Garamond",Georgia,serif;margin:0 0 14px}
 .as{display:block;margin-top:auto;text-align:center;font-size:14px;color:var(--t)}.as b{display:block;font:600 21px/1.2 "Cormorant Garamond",Georgia,serif;color:var(--i)}
 /* a da Dra. Fernanda é igual à primeira que ela aprovou: mesmos números e mesma altura do rodapé */
-.dou.dou,.dou.dou *{font-variant-numeric:normal!important}.dou .s{padding-bottom:32px}.dou .r{margin-bottom:8px}.dou .r>span{line-height:1.5}.dou .r b{line-height:.9}.hom .r b{margin-bottom:6px}
+.dou.dou,.dou.dou *{font-variant-numeric:normal!important}.dou .s{padding-bottom:32px}.dou .r{margin-bottom:8px}.dou .r>span{line-height:1.5}.dou .r b{line-height:.9;margin-bottom:6px}
 @media(prefers-reduced-motion:reduce){.g{transition:none}}`;
 const vars=T=>`--b:linear-gradient(128deg,${T.g.map((c,i)=>c+' '+POS[i]+'%').join(',')});--i:${T.i};--t:${T.t};--e:${T.e};--l:${T.l}${T.br?`;--br1:${T.br[0]};--br2:${T.br[1]};--lgf:${T.lg}`:''}`;
 /* as duas cores dela. Fora do consultório dela, deFora() nunca deixa passar uma das duas, venha de onde vier */
