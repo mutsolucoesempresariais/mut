@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="pt-BR" translate="no">
+<head><meta name="referrer" content="no-referrer">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="google" content="notranslate">
+<title>Seu cartão</title>
+<meta property="og:title" content="Seu cartão">
+<meta property="og:description" content="Toque para abrir o seu cartão.">
+<meta property="og:type" content="website">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500&family=Jost:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;min-height:100vh;color-scheme:dark;--p0:#4a3f36;--p1:#2a231d;--p2:#1a1511;color:var(--pt,#f6ead2);background:radial-gradient(100% 560px at 50% 0,var(--p0),var(--p1) 62%,var(--p2)) var(--p2);font:17px/1.5 Jost,Arial,sans-serif;font-variant-numeric:lining-nums;overflow-x:clip}
+main{max-width:460px;margin:auto;padding:28px 18px 40px}
+#dica,#msg{text-align:center;margin:20px 0 14px}#msg{margin-top:30vh}
+a{display:flex;align-items:center;justify-content:center;min-height:54px;border-radius:27px;text-decoration:none;font-weight:500;margin-top:12px;padding:8px 18px;text-align:center}
+#cal{background:linear-gradient(100deg,var(--b0),var(--b1));color:var(--b2)}#zap{border:1px solid var(--b1);color:inherit}
+a:focus-visible{outline:2px solid #fff;outline-offset:3px}
+footer{text-align:center;font-size:14px;margin-top:26px;opacity:.85}footer p{margin:4px 0}
+</style>
+</head>
+<body><main><p id="msg" role="status">Abrindo o seu cartão…</p>
+<div id="tudo" hidden><div id="cartao"></div><p id="dica">Toque no cartão para ver o seu implante</p>
+<a id="cal" target="_blank" rel="noopener">Salvar a data da troca</a><a id="zap" target="_blank" rel="noopener"><span>Falar com o consultório<br><b id="tel"></b></span></a>
+<footer><p id="end"></p><p id="mut">Feito no Mut PrescrIA</p></footer></div></main>
+<script src="config.js"></script><script src="carteirinha-modelo.js?v=20261230a"></script>
+<script>
+(function(){
+'use strict';
+var $=function(i){return document.getElementById(i)},t=new URLSearchParams(location.search).get('t')||'',cfg=window.PX_CFG||{},M=window.pxCartModelo;
+/* contato público do consultório da Dra. Fernanda, o mesmo da página da agenda */
+var DELA={tel:'(92) 98267-7600',end:'Edifício Atlantic Tower, Av. Djalma Batista, 1719, sala 401, Chapada, Manaus - AM'};
+function falha(m){$('msg').textContent=m;$('msg').hidden=false;$('tudo').hidden=true}
+var TENTE='Não foi possível abrir o cartão agora. Tente de novo em instantes.';
+function dep(v){var a=v.split('-').map(Number),x=new Date(Date.UTC(a[0],a[1]-1,a[2]+1));return x.toISOString().slice(0,10)}
+function mostra(d){
+  if(!d||!d.itens){falha('Este link não está valendo. Peça um novo ao consultório.');return}
+  if(d.dela){d.cor='dourado';d.logo='agenda-logo.png';d.tel=DELA.tel;d.end=DELA.end}
+  var T=M.tema(d.cor),s=document.body.style;[['--p0',T.p[0]],['--p1',T.p[1]],['--p2',T.p[2]],['--pt',T.pt],['--b0',T.b[0]],['--b1',T.b[1]],['--b2',T.b[2]]].forEach(function(x){s.setProperty(x[0],x[1])});
+  $('msg').hidden=true;$('tudo').hidden=false;
+  var pinta=function(){M.mostra($('cartao'),d,function(v){$('dica').textContent=v?'Toque para voltar':'Toque no cartão para ver o seu implante'})};pinta();
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)pinta()}); /* aberta de um dia para o outro, a conta anda */
+  if(d.troca)$('cal').href='https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent('Consulta'+(d.med?' - '+d.med:''))+'&dates='+d.troca.replace(/-/g,'')+'/'+dep(d.troca).replace(/-/g,'')+(d.end?'&location='+encodeURIComponent(d.end):'');else $('cal').hidden=true;
+  var n=String(d.tel||'').replace(/\D/g,'');if(n.length>=10){$('zap').href='https://wa.me/'+(n.length<=11?'55'+n:n);$('tel').textContent=d.tel}else $('zap').hidden=true;
+  $('end').textContent=d.end||'';$('mut').hidden=!!d.dela}
+if(!/^[a-f0-9]{32,64}$/.test(t)){falha('Este link está incompleto. Peça um novo ao consultório.');return}
+if(!cfg.url||!cfg.key||!M){falha(TENTE);return}
+fetch(cfg.url.replace(/\/$/,'')+'/rest/v1/rpc/px_carteirinha_ver',{method:'POST',headers:{'Content-Type':'application/json',apikey:cfg.key,Authorization:'Bearer '+cfg.key},body:JSON.stringify({t:t})})
+.then(function(r){if(!r.ok)throw 0;return r.json()}).then(mostra).catch(function(){falha(TENTE)});
+})();
+</script>
+</body>
+</html>

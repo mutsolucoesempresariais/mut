@@ -730,6 +730,8 @@ h3.agdia{margin:0 0 6px;font-size:16px}
 <script src="forge.min.js?v=20261221f"></script>
 <script src="birdid.js?v=20261221f"></script>
 <script src="layout.js?v=20261226a"></script>
+<script src="carteirinha-modelo.js?v=20261230a"></script>
+<script src="carteirinha.js?v=20261230a"></script>
 <script src="contas.js?v=20261222a"></script>
 <script src="saida.js?v=20261226a"></script>
 <script src="produtos.js?v=20261226a"></script>
@@ -1261,7 +1263,10 @@ function cartHTML(B){const D=cartDados(B),lg=LOGO()||LOGO_PAD;
     <div class="cAss">${marca.ass?`<img src="${esc(marca.ass)}" alt="">`:''}<b>${esc(MED)}</b><small>${esc(CRM)}</small></div></div>
   ${B.cart.frase?`<div class="cFrase">${esc(B.cart.frase)}</div>`:''}
 </div>`}
-function cartView(B){const v=B.root.querySelector('.cartV');if(v)v.innerHTML=cartHTML(B)}
+/* cartão que vira (carteirinha.js): dourado na conta da Dra. Fernanda, na cor do sistema no Elite. No Start e em Simples, tudo como antes */
+const cartNova=()=>{try{return window.pxCarteirinha&&pxCarteirinha.nova()?pxCarteirinha:null}catch(e){return null}};
+function cartPacote(B){const D=cartDados(B);return {ex:D.ex,nome:D.nome,itens:D.its.map(i=>({n:i.horm,d:implTotal(i)||i.dose||'',s:cartSub(i)})),ins:D.ins,troca:D.troca||'',frase:B.cart.frase||'',med:MED,crm:CRM,logo:LOGO(),cor:palAtual()}}
+function cartView(B){const v=B.root.querySelector('.cartV');if(v&&!(window.pxCarteirinha&&pxCarteirinha.tela(v,cartPacote(B),()=>cartHTML(B))))v.innerHTML=cartHTML(B)}
 function cartPdf(B){const D=cartDados(B),C=B.cart,P=PC(),its=D.its;const W=100,H=Math.max(63,52+its.length*9+(C.frase?5:0)),m=8;
   const doc=new jspdf.jsPDF({unit:'mm',format:[W,H],orientation:'landscape'});
   doc.setFillColor(252,250,246);doc.rect(0,0,W,H,'F');doc.setFillColor(...P.acc);doc.rect(0,0,W,1.2,'F');
@@ -1281,20 +1286,25 @@ function cartPaginas(B){const C=B.cart;return [{titulo:'Cartão de Implante',pac
 async function cartBaixar(B){const nome=pacNome();if(!nome){toast('Escolha o paciente');$('#pac').focus();return false}
   if(!cartItens(B).length){toast('Inclua os implantes na prescrição');return false}
   if(!window.jspdf){toast('PDF ainda carregando');return false}if(!dl){toast('Download indisponível nesta tela');return false}
-  try{await dl.save({filename:nomeArq('Cartão de Implante',nome,B.cart.ins||dataSel(),false),data:cartPdf(B).output('blob')})}catch{toast('Download cancelado');return false}
-  if(db){try{const pacId=await garantirPaciente(nome);await db.doc('historico/h'+Date.now().toString(36)).set({pacId,paciente:nome,tipo:'Cartão de Implante',titulo:'Cartão de Implante',data:B.cart.ins||dataSel(),paginas:cartPaginas(B),criado:Date.now()})}catch{}}
+  const N=cartNova();
+  try{await dl.save({filename:nomeArq('Cartão de Implante',nome,B.cart.ins||dataSel(),false),data:(N?await N.pdf(cartPacote(B)):cartPdf(B)).output('blob')})}catch{toast('Download cancelado');return false}
+  await cartGuardar(B,nome);
   return true}
+async function cartGuardar(B,nome){
+  if(db){try{const pacId=await garantirPaciente(nome);await db.doc('historico/h'+Date.now().toString(36)).set({pacId,paciente:nome,tipo:'Cartão de Implante',titulo:'Cartão de Implante',data:B.cart.ins||dataSel(),paginas:cartPaginas(B),criado:Date.now()})}catch{}}}
 function cartEnviar(B){const nome=pacNome();if(!nome){toast('Escolha o paciente');$('#pac').focus();return}if(!cartItens(B).length){toast('Inclua os implantes na prescrição');return}
   const p=pacAtual()||{},tel=String(p.telefone||'').replace(/\D/g,''),em=String(p.email||'').trim();
-  $('#cartEnvPrev').innerHTML=cartHTML(B);
+  const N=cartNova();$('#cartEnvPrev').innerHTML=N?'':cartHTML(B);if(N)N.cartao($('#cartEnvPrev'),cartPacote(B));
   $('#cartEnvPara').textContent='Para '+nome+': '+([tel&&'WhatsApp '+p.telefone,em&&'E-mail '+em].filter(Boolean).join(' · ')||'sem telefone nem e-mail no cadastro');
   $('#cartEnvLinks').hidden=true;$('#cartEnvBtns').hidden=false;
-  $('#cartEnvPode').onclick=async()=>{if(!await cartBaixar(B))return;
-    const msg='Olá, '+nome.split(' ')[0]+'! Segue o seu Cartão de Implante. '+MED;
+  $('#cartEnvPode').onclick=async()=>{let url='';
+    if(N){const b=$('#cartEnvPode');b.disabled=true;try{url=await N.link(await garantirPaciente(nome),cartPacote(B))}catch{}b.disabled=false}
+    if(url)await cartGuardar(B,nome);else if(!await cartBaixar(B))return;
+    const msg=url?N.recado({...cartPacote(B),nome},url):'Olá, '+nome.split(' ')[0]+'! Segue o seu Cartão de Implante. '+MED;
     const L=[];if(tel)L.push(`<a class="btnlink pri" target="_blank" rel="noopener" href="https://wa.me/${tel.length<=11?'55'+tel:tel}?text=${encodeURIComponent(msg)}">Abrir WhatsApp</a>`);
     if(em)L.push(`<a class="btnlink" target="_blank" rel="noopener" href="mailto:${encodeURIComponent(em)}?subject=${encodeURIComponent('Cartão de Implante')}&body=${encodeURIComponent(msg)}">Abrir E-mail</a>`);
-    $('#cartEnvLinks').innerHTML=`<p class="note">O PDF da carteirinha foi baixado. ${L.length?'Abra a conversa, anexe o PDF e envie.':'Cadastre o telefone ou o e-mail do paciente para abrir a conversa daqui.'}</p><div class="row">${L.join('')}<button type="button" data-close="dlgCart">Fechar</button></div>`;
-    $('#cartEnvLinks').hidden=false;$('#cartEnvBtns').hidden=true};
+    $('#cartEnvLinks').innerHTML=`<p class="note">${url?'O cartão está pronto. '+(L.length?'Abra a conversa e envie: a mensagem já vai com o link.':'Cadastre o telefone ou o e-mail do paciente para abrir a conversa daqui.'):'O PDF da carteirinha foi baixado. '+(L.length?'Abra a conversa, anexe o PDF e envie.':'Cadastre o telefone ou o e-mail do paciente para abrir a conversa daqui.')}</p><div class="row">${L.join('')}<button type="button" data-close="dlgCart">Fechar</button></div>`;
+    $('#cartEnvLinks').hidden=false;$('#cartEnvBtns').hidden=true;if(url)$('#cartEnvLinks').scrollIntoView({block:'nearest'})};
   $('#dlgCart').showModal()}
 
 /* ---------- nutrição: perfil nutricionista e plano alimentar ---------- */
