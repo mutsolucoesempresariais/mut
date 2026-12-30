@@ -40,6 +40,8 @@ const CSS=`:host{display:block}*{box-sizing:border-box;min-width:0;font-variant-
 .li small{display:block;font:14px/1.4 Jost,Arial,sans-serif;color:var(--t)}
 .fr{display:block;text-align:center;font:italic 500 18px/1.3 "Cormorant Garamond",Georgia,serif;margin:0 0 14px}
 .as{display:block;margin-top:auto;text-align:center;font-size:14px;color:var(--t)}.as b{display:block;font:600 21px/1.2 "Cormorant Garamond",Georgia,serif;color:var(--i)}
+/* a da Dra. Fernanda é igual à primeira que ela aprovou: mesmos números e mesma altura do rodapé */
+.dou.dou,.dou.dou *{font-variant-numeric:normal!important}.dou .s{padding-bottom:32px}.dou .r{margin-bottom:8px}.dou .r>span{line-height:1.5}.dou .r b{line-height:.9}
 @media(prefers-reduced-motion:reduce){.g{transition:none}}`;
 const vars=T=>`--b:linear-gradient(128deg,${T.g.map((c,i)=>c+' '+POS[i]+'%').join(',')});--i:${T.i};--t:${T.t};--e:${T.e};--l:${T.l}`;
 function html(d){const T=tema(d.cor),k=conta(d);
