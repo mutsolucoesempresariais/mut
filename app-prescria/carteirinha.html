@@ -25,7 +25,7 @@ footer{text-align:center;font-size:14px;margin-top:26px;opacity:.85}footer p{mar
 </head>
 <body><main><p id="msg" role="status">Abrindo o seu cartão…</p>
 <div id="tudo" hidden><div id="cartao"></div><p id="dica">Toque no cartão para ver o seu implante</p>
-<a id="cal" target="_blank" rel="noopener">Salvar a data da troca</a><a id="zap" target="_blank" rel="noopener"><span>Falar com o consultório<br><b id="tel"></b></span></a>
+<a id="cal" target="_blank" rel="noopener">Salvar a data da troca</a><a id="zap" target="_blank" rel="noopener"><span>Falar com o consultório<br><span id="tel"></span></span></a>
 <footer><p id="end"></p><p id="mut">Feito no Mut PrescrIA</p></footer></div></main>
 <script src="config.js"></script><script src="carteirinha-modelo.js?v=20261230a"></script>
 <script>
@@ -44,7 +44,7 @@ function mostra(d){
   $('msg').hidden=true;$('tudo').hidden=false;
   var pinta=function(){M.mostra($('cartao'),d,function(v){$('dica').textContent=v?'Toque para voltar':'Toque no cartão para ver o seu implante'})};pinta();
   document.addEventListener('visibilitychange',function(){if(!document.hidden)pinta()}); /* aberta de um dia para o outro, a conta anda */
-  if(d.troca)$('cal').href='https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent('Consulta'+(d.med?' - '+d.med:''))+'&dates='+d.troca.replace(/-/g,'')+'/'+dep(d.troca).replace(/-/g,'')+(d.end?'&location='+encodeURIComponent(d.end):'');else $('cal').hidden=true;
+  if(d.troca)$('cal').href='https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent('Consulta'+(d.med?(d.dela?' ':' - ')+d.med:''))+'&dates='+d.troca.replace(/-/g,'')+'/'+dep(d.troca).replace(/-/g,'')+(d.end?'&location='+encodeURIComponent(d.end):'');else $('cal').hidden=true;
   var n=String(d.tel||'').replace(/\D/g,'');if(n.length>=10){$('zap').href='https://wa.me/'+(n.length<=11?'55'+n:n);$('tel').textContent=d.tel}else $('zap').hidden=true;
   $('end').textContent=d.end||'';$('mut').hidden=!!d.dela}
 if(!/^[a-f0-9]{32,64}$/.test(t)){falha('Este link está incompleto. Peça um novo ao consultório.');return}
