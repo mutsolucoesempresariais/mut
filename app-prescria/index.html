@@ -730,8 +730,8 @@ h3.agdia{margin:0 0 6px;font-size:16px}
 <script src="forge.min.js?v=20261221f"></script>
 <script src="birdid.js?v=20261221f"></script>
 <script src="layout.js?v=20261230p"></script>
-<script src="carteirinha-modelo.js?v=20261230b"></script>
-<script src="carteirinha.js?v=20261230a"></script>
+<script src="carteirinha-modelo.js?v=20261230c"></script>
+<script src="carteirinha.js?v=20261230c"></script>
 <script src="contas.js?v=20261222a"></script>
 <script src="saida.js?v=20261226a"></script>
 <script src="produtos.js?v=20261226a"></script>
@@ -1265,7 +1265,7 @@ function cartHTML(B){const D=cartDados(B),lg=LOGO()||LOGO_PAD;
 </div>`}
 /* cartão que vira (carteirinha.js): dourado na conta da Dra. Fernanda, na cor do sistema no Elite. No Start e em Simples, tudo como antes */
 const cartNova=()=>{try{return window.pxCarteirinha&&pxCarteirinha.nova()?pxCarteirinha:null}catch(e){return null}};
-function cartPacote(B){const D=cartDados(B);return {ex:D.ex,nome:D.nome,itens:D.its.map(i=>({n:i.horm,d:implTotal(i)||i.dose||'',s:cartSub(i)})),ins:D.ins,troca:D.troca||'',frase:B.cart.frase||'',med:MED,crm:CRM,logo:LOGO(),cor:palAtual()}}
+function cartPacote(B){const D=cartDados(B);return {ex:D.ex,nome:D.nome,itens:D.its.map(i=>({n:i.horm,d:implTotal(i)||i.dose||'',s:cartSub(i)})),ins:D.ins,troca:D.troca||'',frase:B.cart.frase||'',med:MED,crm:CRM,logo:LOGO(),cor:palAtual(),homem:!D.ex&&/^m(asc|$)/i.test(String((pacAtual()||{}).sexo||'').trim())}}
 function cartView(B){const v=B.root.querySelector('.cartV');if(v&&!(window.pxCarteirinha&&pxCarteirinha.tela(v,cartPacote(B),()=>cartHTML(B))))v.innerHTML=cartHTML(B)}
 function cartPdf(B){const D=cartDados(B),C=B.cart,P=PC(),its=D.its;const W=100,H=Math.max(63,52+its.length*9+(C.frase?5:0)),m=8;
   const doc=new jspdf.jsPDF({unit:'mm',format:[W,H],orientation:'landscape'});

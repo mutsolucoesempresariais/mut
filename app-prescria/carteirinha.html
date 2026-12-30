@@ -33,7 +33,7 @@ footer{text-align:center;font-size:14px;margin-top:26px;opacity:.85}footer p{mar
 <div id="tudo" hidden><div id="cartao"></div><p id="dica">Toque no cartão para ver o seu implante</p>
 <a id="cal" target="_blank" rel="noopener">Salvar a data da troca</a><a id="zap" target="_blank" rel="noopener"><span>Falar com o consultório<br><span id="tel"></span></span></a>
 <footer><p id="end"></p><p id="mut">Feito no Mut PrescrIA</p></footer></div></main>
-<script src="config.js"></script><script src="carteirinha-modelo.js?v=20261230b"></script>
+<script src="config.js"></script><script src="carteirinha-modelo.js?v=20261230c"></script>
 <script>
 (function(){
 'use strict';
@@ -45,7 +45,7 @@ var TENTE='Não foi possível abrir o cartão agora. Tente de novo em instantes.
 function dep(v){var a=v.split('-').map(Number),x=new Date(Date.UTC(a[0],a[1]-1,a[2]+1));return x.toISOString().slice(0,10)}
 function mostra(d){
   if(!d||!d.itens){falha('Este link não está valendo. Peça um novo ao consultório.');return}
-  if(d.dela){d.cor='dourado';d.logo='agenda-logo.png';d.tel=DELA.tel;d.end=DELA.end}
+  if(d.dela){d.cor=d.homem===true?'homem':'dourado';d.logo='agenda-logo.png';d.tel=DELA.tel;d.end=DELA.end}else d.cor=M.deFora(d.cor);
   var T=M.tema(d.cor),s=document.body.style;[['--p0',T.p[0]],['--p1',T.p[1]],['--p2',T.p[2]],['--pt',T.pt],['--b0',T.b[0]],['--b1',T.b[1]],['--b2',T.b[2]]].forEach(function(x){s.setProperty(x[0],x[1])});
   $('msg').hidden=true;$('tudo').hidden=false;
   var pinta=function(){M.mostra($('cartao'),d,function(v){$('dica').textContent=v?'Toque para voltar':'Toque no cartão para ver o seu implante'})};pinta();

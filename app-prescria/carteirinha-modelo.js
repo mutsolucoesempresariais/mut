@@ -1,5 +1,5 @@
 /* Mut PrescrIA · Carteirinha de Implante que vira (30/12/2026): o desenho, usado na tela do médico e na página do paciente.
-   Dourado é só do consultório da Dra. Fernanda Cabral. Nos outros, a cor acompanha a que o médico escolheu para o sistema.
+   Dourado (mulher) e marrom com dourado (homem) são só do consultório da Dra. Fernanda Cabral. Nos outros, a cor acompanha a que o médico escolheu para o sistema.
    O verso não usa preserve-3d nem backface-visibility: no iPhone ele aparecia espelhado. */
 (function(){
 'use strict';
@@ -9,7 +9,11 @@ const hx=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),mix=(a,b,t)=>{a=hx(a);b=
 /* [cor do metal, cor da letra, fundo da página] de cada cor do sistema */
 const CORES={exclusivo:['#7d6250','#2b1b10','#4a3322'],pb:['#8d8d8d','#141414','#2b2b2b'],azul:['#2c6aa8','#0f2238','#1d4573'],marsala:['#984350','#3a1017','#5a1f2a'],champanhe:['#a89a84','#2c2820','#3f3d3a'],verde:['#2f7a4f','#0f2a1a','#1f4d33'],marrom:['#a97f5c','#35220f','#6b4c34']};
 const POS=[0,16,30,44,58,74,100];
+/* HOMEM, só no consultório da Dra. Fernanda: marrom com dourado. Para ajustar a cor, mexer SÓ nestas linhas.
+   g fundo do cartão · i letras · t apoio · e contorno · l filete · k trilho do círculo · a círculo dos dias · p fundo da página · pt letras da página · b botões · br brilho · lg filtro que deixa a logo na cor das letras */
+const HOMEM={g:['#3a281a','#523a27','#402c1d','#5e4530','#432f1f','#543c29','#332317'],i:'#e3c98f',t:'#c4a873',e:'#b08f55',l:'#b08f55',k:'#2a1c12',a:'#b08f55',p:['#33231a','#231810','#1b120b'],pt:'#e3c98f',b:['#e3c98f','#b08f55','#1b120b'],br:['#e3c98f2e','#e3c98f12'],lg:'brightness(0) invert(.72) sepia(.45) saturate(2.45)'};
 function tema(k){
+  if(k==='homem')return HOMEM;
   if(k==='dourado')return{g:['#dcc597','#f8f0dc','#e9d8b2','#fffaee','#ecdcba','#f7eed8','#d9c08d'],i:'#38240f',t:'#5e4522',e:'#fffdf6',l:'#a98546',k:'#fffdf6',a:'#a37a35',p:['#5d452c','#35261a','#221810'],pt:'#f7efdf',b:['#f3e6c8','#dcc493','#38240f']};
   const [A,D,P]=CORES[k]||CORES.exclusivo,w=x=>mix(A,'#ffffff',x);
   return{g:[w(.44),w(.84),w(.56),w(.94),w(.6),w(.87),w(.46)],i:D,t:mix(D,A,.12),e:w(.92),l:mix(A,D,.25),k:w(.92),a:mix(A,D,.55),p:[mix(P,'#ffffff',.08),mix(P,'#000000',.35),mix(P,'#000000',.6)],pt:'#f7f2ea',b:[w(.8),w(.58),D]}}
@@ -24,9 +28,9 @@ const CSS=`:host{display:block}*{box-sizing:border-box;min-width:0;font-variant-
 .c:focus-visible{outline:2px solid var(--l);outline-offset:6px;border-radius:28px}
 .g{display:grid;transform:rotateY(var(--f,0deg)) rotateX(var(--x,0deg)) rotateY(var(--y,0deg));transition:transform .5s cubic-bezier(.2,.8,.2,1)}
 .s{grid-area:1/1;position:relative;display:flex;flex-direction:column;min-height:560px;border-radius:26px;padding:32px 28px 28px;overflow:hidden;color:var(--i);background:var(--b);box-shadow:inset 0 0 0 2px var(--e),inset 0 0 0 10px color-mix(in srgb,var(--l) 30%,transparent),0 22px 40px #0006}
-.s::after{content:"";position:absolute;top:0;bottom:0;left:-100%;width:300%;background:linear-gradient(115deg,transparent 42%,#fff9 48.5%,#fff3 51%,transparent 57%);transform:translateX(var(--lz,-12%));pointer-events:none}
+.s::after{content:"";position:absolute;top:0;bottom:0;left:-100%;width:300%;background:linear-gradient(115deg,transparent 42%,var(--br1,#fff9) 48.5%,var(--br2,#fff3) 51%,transparent 57%);transform:translateX(var(--lz,-12%));pointer-events:none}
 .s>*{position:relative;z-index:1}.v{visibility:hidden}
-.lg{display:block;max-width:min(250px,80%);max-height:110px;object-fit:contain;align-self:center;mix-blend-mode:multiply}.dou .lg{width:min(250px,80%);filter:brightness(.34) sepia(.4);mix-blend-mode:normal}
+.lg{display:block;max-width:min(250px,80%);max-height:110px;object-fit:contain;align-self:center;mix-blend-mode:multiply}.dou .lg{width:min(250px,80%);filter:var(--lgf,brightness(.34) sepia(.4));mix-blend-mode:normal}
 .mn{align-self:center;text-align:center;font:600 27px/1.1 "Cormorant Garamond",Georgia,serif}
 .n{display:block;font:600 38px/1.05 "Cormorant Garamond",Georgia,serif;margin:18px 0 0;text-align:center;overflow-wrap:anywhere}.nv{margin:0;text-align:left;font-size:32px}
 .r{position:relative;display:block;width:196px;height:196px;margin:18px auto 14px;flex:none}
@@ -41,11 +45,13 @@ const CSS=`:host{display:block}*{box-sizing:border-box;min-width:0;font-variant-
 .fr{display:block;text-align:center;font:italic 500 18px/1.3 "Cormorant Garamond",Georgia,serif;margin:0 0 14px}
 .as{display:block;margin-top:auto;text-align:center;font-size:14px;color:var(--t)}.as b{display:block;font:600 21px/1.2 "Cormorant Garamond",Georgia,serif;color:var(--i)}
 /* a da Dra. Fernanda é igual à primeira que ela aprovou: mesmos números e mesma altura do rodapé */
-.dou.dou,.dou.dou *{font-variant-numeric:normal!important}.dou .s{padding-bottom:32px}.dou .r{margin-bottom:8px}.dou .r>span{line-height:1.5}.dou .r b{line-height:.9}
+.dou.dou,.dou.dou *{font-variant-numeric:normal!important}.dou .s{padding-bottom:32px}.dou .r{margin-bottom:8px}.dou .r>span{line-height:1.5}.dou .r b{line-height:.9}.hom .r b{margin-bottom:6px}
 @media(prefers-reduced-motion:reduce){.g{transition:none}}`;
-const vars=T=>`--b:linear-gradient(128deg,${T.g.map((c,i)=>c+' '+POS[i]+'%').join(',')});--i:${T.i};--t:${T.t};--e:${T.e};--l:${T.l}`;
+const vars=T=>`--b:linear-gradient(128deg,${T.g.map((c,i)=>c+' '+POS[i]+'%').join(',')});--i:${T.i};--t:${T.t};--e:${T.e};--l:${T.l}${T.br?`;--br1:${T.br[0]};--br2:${T.br[1]};--lgf:${T.lg}`:''}`;
+/* as duas cores dela. Fora do consultório dela, deFora() nunca deixa passar uma das duas, venha de onde vier */
+const DELA=k=>k==='dourado'||k==='homem',deFora=k=>Object.prototype.hasOwnProperty.call(CORES,k)?k:'exclusivo';
 function html(d){const T=tema(d.cor),k=conta(d);
-  return `<style>${CSS}</style><button type="button" class="c${d.cor==='dourado'?' dou':''}" style="${vars(T)}" aria-label="Virar o cartão"><span class="g">
+  return `<style>${CSS}</style><button type="button" class="c${DELA(d.cor)?' dou':''}${d.cor==='homem'?' hom':''}" style="${vars(T)}" aria-label="Virar o cartão"><span class="g">
 <span class="s frente">${d.logo?`<img class="lg" src="${E(d.logo)}" alt="${E(d.med)}">`:`<span class="mn">${E(d.med)}</span>`}<b class="n">${E(d.nome||'Nome do Paciente')}</b>
 <span class="r"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="none" stroke="${T.k}" stroke-width="3"/>${k.p>0?`<circle cx="50" cy="50" r="46" fill="none" stroke="${T.a}" stroke-width="5" stroke-linecap="round" pathLength="100" stroke-dasharray="${k.p.toFixed(2)} 100"/>`:''}</svg><span><b class="${/\D/.test(k.n)?'m':''}">${k.n}</b>${k.u}</span></span>
 <span class="d"><span>Inserção<b>${fD(d.ins)||'—'}</b></span><span>Próxima troca<b>${fD(d.troca)||'—'}</b></span></span></span>
@@ -74,7 +80,7 @@ async function desenhos(d){const W=1050,T=tema(d.cor),its=d.itens||[],H=Math.max
   const tx=(x,t,px,py,f,cor,al,max)=>{let m=/(\d+)px/.exec(f),s=+m[1];x.font=f;if(max)while(s>24&&x.measureText(t).width>max){s-=2;x.font=f.replace(/\d+px/,s+'px')}x.fillStyle=cor;x.textAlign=al||'left';x.fillText(t,px,py)};
   const [a,x]=folha();let y=88;
   if(lg&&lg.width){const k=Math.min(620/lg.width,270/lg.height),w=lg.width*k,h=lg.height*k,t=document.createElement('canvas');t.width=w;t.height=h;const z=t.getContext('2d');z.drawImage(lg,0,0,w,h);
-    if(d.cor==='dourado'){z.globalCompositeOperation='source-in';z.fillStyle='#43300f';z.fillRect(0,0,w,h)}else x.globalCompositeOperation='multiply';x.drawImage(t,(W-w)/2,y);x.globalCompositeOperation='source-over';y+=h}else{tx(x,d.med||'',W/2,y+70,`600 68px ${SE}`,T.i,'center',W-2*M);y+=90}
+    if(DELA(d.cor)){z.globalCompositeOperation='source-in';z.fillStyle=d.cor==='homem'?T.i:'#43300f';z.fillRect(0,0,w,h)}else x.globalCompositeOperation='multiply';x.drawImage(t,(W-w)/2,y);x.globalCompositeOperation='source-over';y+=h}else{tx(x,d.med||'',W/2,y+70,`600 68px ${SE}`,T.i,'center',W-2*M);y+=90}
   tx(x,d.nome||'',W/2,y+110,`600 92px ${SE}`,T.i,'center',W-2*M);
   const cy=(y+150+H-250)/2,R=Math.min(230,(H-250-y-150)/2-10);x.lineWidth=11;x.strokeStyle=T.k;x.beginPath();x.arc(W/2,cy,R,0,7);x.stroke();x.lineWidth=5;x.strokeStyle=T.a;x.beginPath();x.arc(W/2,cy,R,0,7);x.stroke();
   const tr=fD(d.troca);tx(x,'próxima troca',W/2,cy-56,`400 34px ${SA}`,T.t,'center');tx(x,tr?tr.slice(0,5):'—',W/2,cy+48,`500 104px ${SA}`,T.i,'center');if(tr)tx(x,tr.slice(6),W/2,cy+110,`400 40px ${SA}`,T.t,'center');
@@ -84,5 +90,5 @@ async function desenhos(d){const W=1050,T=tema(d.cor),its=d.itens||[],H=Math.max
   if(d.frase)tx(v,d.frase,W/2,H-240,`600 40px ${SE}`,T.t,'center',W-2*M);
   tx(v,d.med||'',W/2,H-140,`600 54px ${SE}`,T.i,'center',W-2*M);tx(v,d.crm||'',W/2,H-90,`400 34px ${SA}`,T.t,'center',W-2*M);
   return[a,b]}
-window.pxCartModelo={tema,conta,mostra,desenhos,fD};
+window.pxCartModelo={tema,conta,mostra,desenhos,fD,deFora};
 })();
