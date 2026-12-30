@@ -3438,7 +3438,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    - 21/12/2026: plano mensal ou anual, pela mesma cobrança da Minha Conta (PX.checkout, função asaas-create-checkout). */
 (function(){
   if (window.__pxCobranca) return; window.__pxCobranca = true;
-  var PADRAO = { monthly: { start: 499, elite: 799 }, annual: { start: 399, elite: 699 } }; /* tabela oficial 21/12/2026, por mês */
+  var PADRAO = { monthly: { start: 499, elite: 799 }, annual: { start: 449, elite: 749 } }; /* tabela oficial 30/12/2026, por mês */
   var NOMES = { start: 'Start', elite: 'Elite' };
   var brl = function(v){ return Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); };
   var esc = function(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]; }); };

@@ -237,8 +237,8 @@ window.pxr={async use(nome){
 
 
 /* ---------- Assinatura Asaas (Pix QR Code e Cartão de Crédito — sem boleto) ---------- */
-/* Tabela oficial 21/12/2026: valor por mês em cada plano */
-const PRECO_PRESCRIA={monthly:{start:499,elite:799},annual:{start:399,elite:699}};
+/* Tabela oficial 30/12/2026: valor por mês em cada plano */
+const PRECO_PRESCRIA={monthly:{start:499,elite:799},annual:{start:449,elite:749}};
 /* valor que o servidor informou para a cobrança gerada (quando informa) */
 function valorCobranca(o){
   if(!o)return null;
