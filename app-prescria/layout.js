@@ -2267,9 +2267,21 @@ const dapPode=()=>daEquipe()&&clinicaDela();
 const dapNome=n=>{const p=acharPac(n);return(p&&p.nome)||n};
 const dapRaiz=()=>window.pxRaiz?window.pxRaiz():location.origin;
 function dapDireto(n,it){return dapRaiz()+'/agenda.html#a='+encodeURIComponent(String(n).trim().split(/\s+/)[0].replace(/[^\p{L}'’-]/gu,'').slice(0,30))+it.map(x=>'.'+x.data.slice(2).replace(/-/g,'')+nH(x.hora).replace(':','')).join('')}
+/* descrição opcional de cada data (31/12): só o que foi escrito de propósito para o paciente, no campo próprio (descPac).
+   A observação interna da agenda nunca vai para o link. Nome de remédio não passa. */
+const dapDesc=t=>String(t==null?'':t).replace(/\s+/g,' ').trim().slice(0,60);
+const REMED=/tirzep|semaglut|liraglut|mounjaro|ozempic|wegovy|saxenda|victoza|zepbound|rybelsus|retatrut|\bglp|testoster|deposteron|durateston|nebido|cipionato|undecil|enantato|nandrol|oxandrol|estanozol|gestrinon|drospiren|estradiol|estriol|progester|metformin|noripurum|ferropurum|sacarato|furosemid|minoxidil|finasterid|dutasterid|lidoca|curcumin|resveratrol|\bl-?carnitin|metilador|cronob|toxina botul|botox|dysport|xeomin/i;
+const dapRemed=t=>REMED.test(String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,''));
+const dapErro=it=>{const x=it.find(x=>dapRemed(x.desc));return x?'Tire o nome do remédio da descrição do dia '+fD(x.data)+'. O paciente vai ler.':''};
+/* guarda a descrição no próprio horário (agenda) ou na sessão do plano, para a próxima vez que a agenda for enviada */
+async function dapGuarda(it){const db=DB();if(!db)return;for(const x of it){const d=dapDesc(x.desc);if(d===dapDesc(x.desc0)||x.data!==x.data0)continue;
+  try{if(x.aid)await db.doc('agenda/'+x.aid).update({descPac:d});
+    else if(x.sid){const r=db.doc('planos/'+x.pid),g=await r.get();if(!g.exists)continue;await r.update({sessoes:(g.data().sessoes||[]).map(s=>s.id===x.sid?{...s,descPac:d}:s)})}
+    else continue;x.desc0=d}catch(e){}}}
 async function dapLink(n,it){const sb=SB();if(sb&&!dapSemBanco){try{
-    const x=await Promise.race([sb.rpc('px_agenda_publicar',{p_nome:dapNome(n),p_itens:it.map(({data,hora,tipo})=>({data,hora:nH(hora),tipo}))}),new Promise(f=>setTimeout(()=>f({error:{code:'tempo'}}),5000))]);
+    const x=await Promise.race([sb.rpc('px_agenda_publicar',{p_nome:dapNome(n),p_itens:it.map(({data,hora,tipo,desc})=>({data,hora:nH(hora),tipo,...(dapDesc(desc)?{desc:dapDesc(desc)}:{})}))}),new Promise(f=>setTimeout(()=>f({error:{code:'tempo'}}),5000))]);
     if(!x.error&&x.data)return dapRaiz()+'/agenda.html?t='+encodeURIComponent(x.data);if(x.error&&/^(PGRST202|42883)$/.test(x.error.code||''))dapSemBanco=true}catch(e){}}
+  if(it.some(x=>dapDesc(x.desc)))setTimeout(()=>T('Sem conexão com o banco agora: o link saiu só com datas e horários. Gere de novo para levar a descrição.'),1200);
   return dapDireto(n,it)}
 function dapTel(n,tel){let t=String(tel||'').replace(/\D/g,'');if(!t){const pc=acharPac(n);t=String((pc&&(pc.telefone||pc.tel||pc.celular))||'').replace(/\D/g,'')}if(!t){const a=AG.find(a=>a.telefone&&mesmoPac(n,a.paciente));t=String((a&&a.telefone)||'').replace(/\D/g,'')}return t&&t.length<=11?'55'+t:t}
 function dapJanela(){const w=window.open('','_blank');if(w)try{w.document.title='WhatsApp';w.document.body.textContent='Abrindo o WhatsApp…'}catch(e){}return w}
@@ -2286,9 +2298,9 @@ async function envVai(n,it,tel){const w=dapJanela();dap.pac=n;dap.itens=it.map(x
 function dapHtml(){
   const nomes=[...new Set((dap.pac?[dap.pac]:[]).concat(PL.map(p=>p.nome).concat(AG.filter(a=>a.data>=hoje()&&a.status!=='cancelado').map(a=>a.paciente))).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt'));
   const ops=nomes.map(n=>`<option${dap.pac===n?' selected':''}>${esc(n)}</option>`).join('');
-  const lin=dap.itens.map((x,i)=>`<div class="pxDapIt"><input type="date" value="${esc(x.data)}" data-dapi="${i}" data-k="data" aria-label="Data"><input type="time" value="${esc(x.hora)}" data-dapi="${i}" data-k="hora" aria-label="Horário"><select data-dapi="${i}" data-k="tipo" aria-label="Tipo"><option${x.tipo==='Aplicação'?' selected':''}>Aplicação</option><option${x.tipo==='Consulta'?' selected':''}>Consulta</option></select><button type="button" data-dapdel="${i}" aria-label="Tirar esta data">✕</button></div>`).join('');
-  const prev=dap.itens.length?`<ol class="pxDapPrev">${dap.itens.map((x,i)=>`<li><b>${i+1}º</b> ${fD(x.data)} · ${semana(x.data)}${x.hora?' · '+esc(hTx(x.hora)):''}</li>`).join('')}</ol>`:'';
-  return `<section class="box"><h2>Datas de Aplicações</h2><p class="note">Escolha o paciente, confira as datas e toque em Enviar Agenda. Se mudar alguma data, é só enviar de novo.</p>
+  const lin=dap.itens.map((x,i)=>`<div class="pxDapIt"><input type="date" value="${esc(x.data)}" data-dapi="${i}" data-k="data" aria-label="Data"><input type="time" value="${esc(x.hora)}" data-dapi="${i}" data-k="hora" aria-label="Horário"><select data-dapi="${i}" data-k="tipo" aria-label="Tipo"><option${x.tipo==='Aplicação'?' selected':''}>Aplicação</option><option${x.tipo==='Consulta'?' selected':''}>Consulta</option></select><button type="button" data-dapdel="${i}" aria-label="Tirar esta data">✕</button><input class="pxDapD" type="text" maxlength="60" value="${esc(x.desc||'')}" data-dapdesc="${i}" placeholder="O que será feito (opcional, o paciente lê)" aria-label="O que será feito em ${fD(x.data)}, o paciente vai ler" autocomplete="off"></div>`).join('');
+  const prev=dap.itens.length?`<ol class="pxDapPrev">${dap.itens.map((x,i)=>`<li><b>${i+1}º</b> ${fD(x.data)} · ${semana(x.data)}${x.hora?' · '+esc(hTx(x.hora)):''}<small data-dapver="${i}">${esc(dapDesc(x.desc))}</small></li>`).join('')}</ol>`:'';
+  return `<section class="box"><h2>Datas de Aplicações</h2><p class="note">Escolha o paciente, confira as datas e toque em Enviar Agenda. Se mudar alguma data, é só enviar de novo. A descrição de cada data é opcional: escreva só o que o paciente pode ler, como “Face e pescoço”, sem nome de remédio.</p>
   <label for="pxDapPac">Paciente</label><select id="pxDapPac"><option value="">Escolha…</option>${ops}</select>
   ${dap.pac?`<div class="pxDapL">${lin||'<p class="note">Sem datas marcadas. Acrescente abaixo.</p>'}</div><button type="button" data-dapadd="1">+ Acrescentar Data</button>
   <h3>Como o paciente vai ver</h3>${prev||'<p class="note">Nenhuma data.</p>'}
@@ -2304,10 +2316,10 @@ const mesmoPac=(a,b)=>{if(a===b)return true;const x=acharPac(a);return !!x&&x===
 /* o tratamento inteiro, da primeira à última data: sessões do plano (as feitas também) e agenda. No mesmo dia, vale o horário da agenda.
    Sem plano com data, começa na sequência de aplicações da agenda (até 35 dias entre uma e outra). Falta marcada e cancelado não entram. */
 function dapDatas(n){const p=PL.find(x=>x.nome===n)||PL.find(x=>mesmoPac(n,x.nome)),h=hoje();
-  const tipo=t=>/consulta/i.test(String(t||''))?'Consulta':'Aplicação',ses=p?(p.sessoes||[]).filter(s=>/^\d{4}-\d\d-\d\d$/.test(s.data||'')).map(s=>({data:s.data,hora:nH(s.hora),tipo:tipo(s.tipo||s.nome||s.desc)})):[];
-  const ag=AG.filter(a=>/^\d{4}-\d\d-\d\d$/.test(a.data||'')&&a.status!=='cancelado'&&a.presenca!=='faltou'&&mesmoPac(n,a.paciente)).map(a=>({data:a.data,hora:nH(a.hora),tipo:tipo(a.tipo)})).sort((a,b)=>a.data.localeCompare(b.data));
+  const tipo=t=>/consulta/i.test(String(t||''))?'Consulta':'Aplicação',ses=p?(p.sessoes||[]).filter(s=>/^\d{4}-\d\d-\d\d$/.test(s.data||'')).map(s=>({data:s.data,hora:nH(s.hora),tipo:tipo(s.tipo||s.nome||s.desc),desc:dapDesc(s.descPac),desc0:s.descPac,data0:s.data,pid:p.id,sid:s.id})):[];
+  const ag=AG.filter(a=>/^\d{4}-\d\d-\d\d$/.test(a.data||'')&&a.status!=='cancelado'&&a.presenca!=='faltou'&&mesmoPac(n,a.paciente)).map(a=>({data:a.data,hora:nH(a.hora),tipo:tipo(a.tipo),desc:dapDesc(a.descPac),desc0:a.descPac,data0:a.data,aid:a.id})).sort((a,b)=>a.data.localeCompare(b.data));
   let ini=ses.length?ses.map(x=>x.data).sort()[0]:'';if(!ini||ini>h){const f=ag.find(x=>x.data>=h);let c=f?f.data:h;if(!ini)ag.filter(x=>x.data<h&&x.tipo!=='Consulta').reverse().forEach(x=>{if((new Date(c+'T12:00')-new Date(x.data+'T12:00'))/864e5<=35)c=x.data});if(!ini||c<ini)ini=c}
-  const it=ag.filter(x=>x.data>=ini).map(x=>{if(!x.hora){const m=ses.find(y=>y.data===x.data&&y.hora);if(m)return{...x,hora:m.hora}}return x});
+  const it=ag.filter(x=>x.data>=ini).map(x=>{if(!x.desc){const m=ses.find(y=>y.data===x.data&&y.desc);if(m)x={...x,desc:m.desc}}if(!x.hora){const m=ses.find(y=>y.data===x.data&&y.hora);if(m)return{...x,hora:m.hora}}return x});
   ses.forEach(x=>{if(!it.some(y=>y.data===x.data))it.push(x)});const v={};
   return it.filter(x=>{const k=x.data+x.hora;if(v[k])return false;v[k]=1;return true}).sort((a,b)=>(a.data+a.hora).localeCompare(b.data+b.hora))}
 /* lista de pacientes com o botão, para a aba Enviar Agenda dos Planos Ativos e para a tela da enfermagem */
@@ -2332,14 +2344,16 @@ document.addEventListener('change',e=>{const t=e.target;if(!t)return;if(t.id==='
   if(t.dataset&&t.dataset.dapi!==undefined){const x=dap.itens[+t.dataset.dapi];if(x){x[t.dataset.k]=t.value;dap.link='';dap.itens.sort((a,b)=>(a.data+a.hora).localeCompare(b.data+b.hora));desenhaDapForce()}}});
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-agenv],#agEnvAg');if(!b)return;if(b.id==='agEnvAg'){ouvirPlanos();try{irPara('dap')}catch(x){}desenhaDapForce();return}
   const a=AG.find(x=>x.id===b.dataset.agenv);if(a)pxEnviaAgenda(a.paciente,null,(acharPac(a.paciente)||{}).telefone||a.telefone)});
+document.addEventListener('input',e=>{const t=e.target;if(!t||!t.dataset||t.dataset.dapdesc===undefined)return;const i=+t.dataset.dapdesc,x=dap.itens[i];if(!x)return;x.desc=t.value;const v=Q('[data-dapver="'+i+'"]');if(v)v.textContent=dapDesc(t.value);t.classList.toggle('er',dapRemed(t.value));
+  if(dap.link){dap.link='';const l=Q('.pxDapLink');if(l)l.remove()}});
 document.addEventListener('input',e=>{const t=e.target;if(t&&t.id==='pxDapMsg'){dap.msg=t.value;const l=t.closest('.pxDapLink');const an=l&&l.querySelector('a.btnlink');if(an)an.href=waUrl()}});
 function desenhaDapForce(){const v=Q('#v-dap');if(v)v.innerHTML=dapHtml()}
 document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.dapadd){const u=dap.itens[dap.itens.length-1];let nd='';if(u&&u.data){const x=new Date(u.data+'T12:00');x.setDate(x.getDate()+7);nd=isoD(x)}dap.itens.push({data:nd||hoje(),hora:u?u.hora:'',tipo:'Aplicação'});dap.link='';desenhaDapForce();return}
   if(d.dapdel!==undefined){dap.itens.splice(+d.dapdel,1);dap.link='';desenhaDapForce();return}
-  if(d.dapgerar||d.dapenviar){const it=dap.itens.filter(x=>x.data);if(!it.length){T('Coloque pelo menos uma data');return}
+  if(d.dapgerar||d.dapenviar){const it=dap.itens.filter(x=>x.data);if(!it.length){T('Coloque pelo menos uma data');return}const er=dapErro(it);if(er){T(er);return}
     const w=d.dapenviar?dapJanela():null;b.disabled=true;
-    try{dap.link=await dapLink(dap.pac,it);dap.msg=dapMsg();desenhaDapForce();
+    try{dap.link=await dapLink(dap.pac,it);dapGuarda(it);dap.msg=dapMsg();desenhaDapForce();
       if(d.dapenviar){if(dapAbre(w,waUrl()))T('WhatsApp aberto com a agenda. É só apertar enviar.');else T('Agenda pronta. Toque em Abrir no WhatsApp.')}else T('Link pronto')}
     catch(er){if(w)try{w.close()}catch(_){}b.disabled=false;T('Não consegui montar a agenda. Tente de novo.')}return}
   if(d.dapcopia){const t=Q('#pxDapMsg');const tx=t?t.value:dap.msg;try{await navigator.clipboard.writeText(tx);T('Mensagem copiada')}catch(er){if(t){t.select();document.execCommand('copy');T('Mensagem copiada')}}return}});
@@ -2438,7 +2452,7 @@ st.textContent=`.pxFq h2,.pxFq label{margin-top:0}.pxFqLin{margin:10px 0}.pxFqLi
 .pxDapLink a{overflow-wrap:anywhere}
 .pxEnvL{list-style:none;margin:10px 0 0;padding:0}.pxEnvL li{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:12px 0;border-top:1px solid #eadfcd}.pxEnvL li>div{flex:1 1 200px;min-width:0}.pxEnvL small{display:block;color:var(--mut)}.pxEnvL .pxEnvF{color:#8a5a00;font-weight:600}
 #pxEnvEnf{padding:14px 18px;margin-bottom:16px}#pxEnvEnf summary{cursor:pointer;min-height:32px}#pxEnvDlg{border:1px solid var(--line);border-radius:16px;padding:22px;width:min(440px,92vw);box-sizing:border-box;background:var(--card);color:var(--ink)}#pxEnvDlg input[type=tel]{width:100%;box-sizing:border-box}#pxEnvDlg .pxEnvG{display:flex;gap:8px;align-items:center;margin:12px 0 0}#pxEnvDlg .pxEnvG input{width:auto}#pxEnvDlg .row{gap:8px;flex-wrap:wrap;margin-top:12px}
-.pxDapIt{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1.2fr) auto;gap:6px;align-items:center;margin:0;padding:8px 0;border-bottom:1px solid #eadfcd}.pxDapIt>*{width:auto!important;min-width:0;margin:0!important}@media(max-width:520px){.pxDapIt{grid-template-columns:1fr 1fr}.pxDapIt button{justify-self:start}}.pxDapIt input,.pxDapIt select{min-height:42px}.pxDapPrev{padding-left:0;list-style:none}.pxDapPrev li{padding:6px 0;border-bottom:1px solid #eee}.pxDapLink{margin-top:12px;border:1px solid #b28934;border-radius:10px;padding:10px}.pxDapLink textarea{width:100%}
+.pxDapIt{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1.2fr) auto;gap:6px;align-items:center;margin:0;padding:8px 0;border-bottom:1px solid #eadfcd}.pxDapIt>*{width:auto!important;min-width:0;margin:0!important}@media(max-width:520px){.pxDapIt{grid-template-columns:1fr 1fr}.pxDapIt button{justify-self:start}}.pxDapIt input,.pxDapIt select{min-height:42px}.pxDapIt .pxDapD{grid-column:1/-1;width:100%!important}.pxDapIt .pxDapD.er{border-color:#b3261e;outline-color:#b3261e}.pxDapPrev small{display:block;padding-left:26px;color:#6a4c38}.pxDapPrev small:empty{display:none}.pxDapPrev{padding-left:0;list-style:none}.pxDapPrev li{padding:6px 0;border-bottom:1px solid #eee}.pxDapLink{margin-top:12px;border:1px solid #b28934;border-radius:10px;padding:10px}.pxDapLink textarea{width:100%}
 #pxMic{position:absolute;z-index:9500;width:34px;height:34px;border-radius:50%;border:1px solid #b28934;background:#fffdf9;font-size:17px;line-height:1;padding:0;cursor:pointer}#pxMic.on{background:#b28934;color:#fff}
 @media print{#pxVencAviso,#pxMic{display:none!important}}`;
 document.head.appendChild(st);

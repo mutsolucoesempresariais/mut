@@ -729,7 +729,7 @@ h3.agdia{margin:0 0 6px;font-size:16px}
 <script src="px.js?v=20261231a"></script>
 <script src="forge.min.js?v=20261221f"></script>
 <script src="birdid.js?v=20261221f"></script>
-<script src="layout.js?v=20261230p"></script>
+<script src="layout.js?v=20261231d"></script>
 <script src="carteirinha-modelo.js?v=20261230d"></script>
 <script src="carteirinha.js?v=20261230c"></script>
 <script src="contas.js?v=20261222a"></script>
@@ -1863,6 +1863,7 @@ $('#frmS').addEventListener('submit',async e=>{
   const hora=$('#sHora').value.trim(),ord=(hora.match(/\d+/)||[''])[0].padStart(2,'0');
   const s={id:editSes.sid||('s'+Date.now().toString(36)),nome,data:$('#sData').value,hora,ord,itens:$('#sItens').value.split('\n').map(x=>x.trim()).filter(Boolean)};
   if(!s.data){const old=p.sessoes.find(x=>x.id===s.id);if(old?.semdata)s.semdata=old.semdata}
+  {const old=p.sessoes.find(x=>x.id===s.id);if(old?.descPac)s.descPac=old.descPac}
   const i=p.sessoes.findIndex(x=>x.id===s.id);if(i>=0)p.sessoes[i]=s;else p.sessoes.push(s);
   if(await salvarPac(p,'Sessão salva'))$('#dlgS').close();
 });
@@ -2020,7 +2021,7 @@ async function salvarAg(a,ok){if(!db){toast('Sem conexão para salvar agora');re
 $('#frmAg').addEventListener('submit',async e=>{e.preventDefault();const nome=$('#agPac').value.trim(),data=$('#agDia').value;if(!nome||!data){toast('Preencha paciente e dia');return}
   {const b=blBate(data,$('#agHora').value,$('#agEnf').value);if(b){$('#agAviso').textContent='Horário bloqueado ('+blPara(b)+(b.motivo?': '+b.motivo:'')+'). Escolha outro horário.';toast('Horário bloqueado');return}}
   const old=editAg?agenda.find(x=>x.id===editAg):null;
-  const a={id:editAg||('a'+Date.now().toString(36)),paciente:nome,telefone:$('#agTel').value.trim(),data,hora:$('#agHora').value,tipo:$('#agTipo').value,duracao:$('#agDur').value.trim(),obs:$('#agObs').value.trim(),enfermeira:$('#agEnf').value,status:'marcado',criado:old?.criado||new Date().toISOString(),alterado:new Date().toISOString()};
+  const a={id:editAg||('a'+Date.now().toString(36)),paciente:nome,telefone:$('#agTel').value.trim(),data,hora:$('#agHora').value,tipo:$('#agTipo').value,duracao:$('#agDur').value.trim(),obs:$('#agObs').value.trim(),enfermeira:$('#agEnf').value,status:'marcado',criado:old?.criado||new Date().toISOString(),alterado:new Date().toISOString(),...(old?.descPac&&old.paciente===nome?{descPac:old.descPac}:{})};
   if(await salvarAg(a,old?'Horário mudado':'Horário marcado')){$('#dlgAg').close();$('#agData').value=data;drawAgenda()}});
 $('#agNovo').addEventListener('click',()=>abrirAg(null));
 $('#agAnt').addEventListener('click',()=>{$('#agData').value=addDias($('#agData').value||hoje(),agView==='dia'?-1:-7);drawAgenda()});

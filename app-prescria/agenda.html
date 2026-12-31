@@ -36,6 +36,7 @@ li+li{border-top:1px solid var(--line)}
 .n{font:600 18px 'Cormorant Garamond',Georgia,serif;color:var(--brown)}
 .d{font-weight:700;font-size:17px}
 .d small{display:block;font-weight:400;font-size:14px;color:var(--soft)}
+.oq{display:block;margin-top:2px;font:italic 600 18px/1.25 'Cormorant Garamond',Georgia,serif;color:var(--brown);overflow-wrap:anywhere}
 .h{font:600 22px 'Cormorant Garamond',Georgia,serif;color:var(--gold);white-space:nowrap}
 .add{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 14px;border:1.5px solid var(--gold);border-radius:999px;color:var(--brown);text-decoration:none;font-weight:700;font-size:14px;background:transparent}
 .add:focus-visible,.wz:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
@@ -102,7 +103,7 @@ function mostra(a){
   var html=CARTA+'<div class="who"><div><span>PACIENTE</span><strong>'+esc(a.nome)+'</strong></div><div><span>PERÍODO</span><strong>'+esc(per)+'</strong></div></div><ol>';
   var hj;try{hj=new Date().toLocaleDateString('en-CA',{timeZone:'America/Manaus'})}catch(e){}if(!/^\d{4}-\d\d-\d\d$/.test(hj||''))hj=new Date().toISOString().slice(0,10);
   it.forEach(function(x,i){var pas=x.data<hj,w=SEM[new Date(x.data+'T12:00:00Z').getUTCDay()];
-    html+='<li'+(pas?' class="pas"':'')+'><span class="n">'+(i+1)+'º</span><span class="d">'+fD(x.data)+'<small>'+w+'</small></span><span class="h">'+esc(hTx(x.hora))+'</span>'+(pas?'<span class="ja">Já passou</span>':'<a class="add" href="'+esc(link(x))+'" target="_blank" rel="noopener" aria-label="Salvar '+fD(x.data)+' na agenda">Salvar</a>')+'</li>'});
+    html+='<li'+(pas?' class="pas"':'')+'><span class="n">'+(i+1)+'º</span><span class="d">'+fD(x.data)+'<small>'+w+'</small>'+(typeof x.desc==='string'&&x.desc.trim()?'<em class="oq">'+esc(x.desc.trim().slice(0,60))+'</em>':'')+'</span><span class="h">'+esc(hTx(x.hora))+'</span>'+(pas?'<span class="ja">Já passou</span>':'<a class="add" href="'+esc(link(x))+'" target="_blank" rel="noopener" aria-label="Salvar '+fD(x.data)+' na agenda">Salvar</a>')+'</li>'});
   html+='</ol><p class="hint">Toque em <b>Salvar</b> ao lado de cada data para guardar no calendário do seu celular.</p><p class="note">Se não puder vir em alguma data, me avise com antecedência que a gente remarca.</p>';
   box.innerHTML=html;
   if(a.nome)document.title='Sua agenda · '+a.nome;
