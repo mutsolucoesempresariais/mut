@@ -96,7 +96,7 @@ function mostra(a){
     if(H1)H1.style.display='none';if(SB)SB.style.display='none';
     box.innerHTML='<div class="carta"><p>Foi um prazer te atender! 💛</p><p>Obrigada pela confiança de dividir comigo a sua história. Fico à disposição sempre que quiser cuidar da sua saúde.</p><p class="ass">Um abraço,<br>Dra. Fernanda Cabral</p></div>';
     document.title='Dra. Fernanda Cabral';return}
-  var CARTA='<div class="carta"><p>Será um prazer te acompanhar neste processo! 💛</p><p>Vamos dar início à sua nova jornada. Aqui estão as datas do seu acompanhamento.</p><p class="ass">Um abraço,<br>Dra. Fernanda Cabral</p></div>';
+  var CARTA='<div class="carta"><p>Será um prazer te acompanhar neste processo! 💛</p><p class="ass">Um abraço,<br>Dra. Fernanda Cabral</p></div>';
   var it=a.itens.filter(function(x){return x&&/^\d{4}-\d{2}-\d{2}$/.test(x.data)});
   if(!it.length){box.innerHTML=CARTA+'<p class="msg">As datas aparecem aqui assim que forem marcadas.</p>';return}
   var per=fD(it[0].data)+(it.length>1?' a '+fD(it[it.length-1].data):'');
