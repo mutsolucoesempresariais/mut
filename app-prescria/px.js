@@ -20,6 +20,9 @@ window.pxAchaNome=function(lista,q){const Q=somL(q),k=junto(Q),som=[],quase=[];i
 window.PX_CIDADE='';window.PX_LOGO='data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="480" height="40" viewBox="0 0 480 40"></svg>');
 let prontoRes;const prontoP=new Promise(r=>prontoRes=r);
 const PX_H=String(location.hash||'');const PX_REC=/type=recovery/.test(PX_H);const PX_ERR=/error_code=/.test(PX_H);
+/* veio do botão Testar Grátis do site (?teste=1): abre direto em Criar Acesso; depois de entrar, a marca sai do endereço */
+let pxTeste=false;try{pxTeste=new URLSearchParams(location.search).get('teste')==='1'}catch(e){}
+function tirarTeste(){if(!pxTeste)return;pxTeste=false;try{const q=new URLSearchParams(location.search);q.delete('teste');const t=q.toString();history.replaceState(history.state,'',location.pathname+(t?'?'+t:'')+location.hash)}catch(e){}}
 let sb=null;
 try{if(CFG.url&&CFG.key&&window.supabase)sb=window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,autoRefreshToken:true}})}catch(e){sb=null}
 PX.sb=sb;
@@ -108,7 +111,8 @@ function telaCriar(){
 /* ---------- depois de entrar ---------- */
 async function iniciar(){
   const {data:{session}}=await sb.auth.getSession();
-  if(!session){telaEntrar();return}
+  if(!session){if(pxTeste)telaCriar();else telaEntrar();return}
+  tirarTeste();
   const uid=session.user.id;PX.email=session.user.email||'';
   try{const {data:stt}=await sb.rpc('px_status');PX.status=stt||null}catch{PX.status=null}
   if(PX.status&&PX.status.expirado){const g=gate(`<h2>Período de teste encerrado</h2><p>O seu acesso de teste terminou em ${h(fmtD(PX.status.ate))}. Escolha seu plano e pague por Pix ou cartão de crédito para liberar este mesmo login.</p><div id="pxGateChk"></div><button id="pxSair" type="button" style="margin-top:8px">Sair</button>`);montarCheckoutPrescria(g.querySelector('#pxGateChk'));g.querySelector('#pxSair').onclick=sair;return}
