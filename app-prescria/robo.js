@@ -9,7 +9,7 @@ const Q=s=>document.querySelector(s),PXo=()=>window.PX||{},API=()=>window.pxApi|
 const pode=()=>{const p=PXo();return p.pronto&&p.dono&&p.papel==='med'&&/fernanda[\s\S]*cabral/i.test(String(p.donoNome||'')+' '+String(p.nome||'')+' '+String(p.clinicaNome||''))};
 const h=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const MOT={credito:'A IA ainda está sem crédito. Assim que tiver, ela responde aqui.',chave:'A chave da IA não foi aceita.',espere:'Muitos pedidos agora. Espere um minuto e tente de novo.',limite:'Já foram 200 respostas hoje. Amanhã continua.',horarios:'Escolha pelo menos um dia e um horário.',erro:'Não consegui agora. Tente de novo.'};
-const mot=m=>MOT[m]||MOT.erro,DIA=['','Seg','Ter','Qua','Qui','Sex','Sáb'];
+const mot=m=>/identity verification/i.test(m||'')?'A conta da IA pede a verificação de identidade da dona. Depois disso ela responde aqui.':MOT[m]||MOT.erro,DIA=['','Seg','Ter','Qua','Qui','Sex','Sáb'];
 const SIT={enviada:['ok','Respondida'],pensando:['lembP','Escrevendo'],equipe:['lembP','A Equipe Já Tinha Respondido'],'sem-ia':['pend','Não Respondeu'],falhou:['pend','Não Saiu'],limite:['pend','Limite do Dia']};
 let S=null,C=[],pensando=false,aviso='',avCfg='',rel=0;
 async function chama(acao,mais){const sb=PXo().sb;if(!sb)return null;try{const {data,error}=await sb.functions.invoke('robo',{body:{acao,...mais}});return error?null:data}catch(e){return null}}
