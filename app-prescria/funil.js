@@ -18,10 +18,10 @@ const wa=t=>{let n=so(t);if(n.length===10||n.length===11)n='55'+n;return /^\d{12
 const fim=t=>{let n=so(t);if(n.length>11&&n.startsWith('55'))n=n.slice(2);return n.length>=10?n.slice(0,2)+n.slice(-8):n};
 const fone=t=>{let n=so(t);if(n.length>11&&n.startsWith('55'))n=n.slice(2);return n.length===11?`(${n.slice(0,2)}) ${n.slice(2,7)}-${n.slice(7)}`:n.length===10?`(${n.slice(0,2)}) ${n.slice(2,6)}-${n.slice(6)}`:String(t||'')};
 const dias=t=>{const d=Math.floor((new Date(hoje()+'T12:00')-new Date(ymd(new Date(t||Date.now()))+'T12:00'))/864e5);return d<=0?'hoje':d===1?'ontem':'há '+d+' dias'};
-let L=[],ok=false,erro=false,busca='',aba='novo',soHoje=false,edit=null,marcando=null,arr=null;
-const aberto=l=>['novo','conversa','horario','marcada','retomar'].includes(l.etapa),vence=l=>aberto(l)&&l.proximo&&l.proximo<=hoje();
+const H0=location.hash;let L=[],ok=false,erro=false,busca='',aba='novo',soHoje=false,edit=null,marcando=null,arr=null;
+const aberto=l=>['novo','conversa','horario','marcada','retomar'].includes(l.etapa),vence=l=>!!l.pede||!!(aberto(l)&&l.proximo&&l.proximo<=hoje());
 const acha=id=>L.find(x=>x.id===id);
-async function grava(l,msg){const {id,...d}=l;d.alterado=Date.now();const i=L.findIndex(x=>x.id===id),novo={id,...d};const de=i>=0?L[i]:null;if(i>=0)L[i]=novo;else L.push(novo);desenha();
+async function grava(l,msg){const {id,...d}=l;d.pede='';d.alterado=Date.now();const i=L.findIndex(x=>x.id===id),novo={id,...d};const de=i>=0?L[i]:null;if(i>=0)L[i]=novo;else L.push(novo);desenha();
   try{await DB().doc('leads/'+id).set(d);if(msg)T(msg);return true}catch(e){if(i>=0)L[i]=de;else L=L.filter(x=>x.id!==id);desenha();T('Não consegui salvar. Tente de novo.');return false}}
 const passo=(l,tx)=>[...(l.hist||[]),{t:Date.now(),tx}].slice(-40);
 function muda(l,e,msg){if(!l||l.etapa===e)return;return grava({...l,etapa:e,hist:passo(l,NOME[e])},msg||(l.nome||'Lead')+': '+NOME[e])}
@@ -31,6 +31,7 @@ window.pxFunil={get leads(){return L},grava,muda,fim,wa,passo,abre:id=>abre(acha
 function cartao(l){const i=ET.findIndex(x=>x[0]===l.etapa),pr=ET[i+1],v=vence(l),n=wa(l.telefone);
   return `<article class="flC${v?' v':''}" draggable="true" data-fl="${h(l.id)}"><button type="button" class="flN" data-flab="${h(l.id)}"><b>${h(l.nome||fone(l.telefone)||'Sem Nome')}</b>${l.interesse?`<span>${h(l.interesse)}</span>`:''}</button>
   <p class="flM">${[l.origem,'chegou '+dias(l.criado)].filter(Boolean).map(h).join(' · ')}</p>
+  ${l.pede?`<p class="flP late">Responder: ${h(l.pede)}</p>`:''}${l.sugestao&&l.etapa==='horario'?`<p class="flP">Escolheu ${h(br(l.sugestao.data))} às ${h(l.sugestao.hora)}</p>`:''}
   ${l.etapa==='marcada'&&l.ag?`<p class="flP">Consulta ${h(br(l.ag.data))}${l.ag.hora?' às '+h(l.ag.hora):''}</p>`:l.proximo&&aberto(l)?`<p class="flP${v?' late':''}">${v?(l.proximo<hoje()?'Chamar desde '+h(br(l.proximo)):'Chamar Hoje'):'Chamar em '+h(br(l.proximo))}</p>`:''}
   <div class="flB">${n?`<a class="flA" href="https://wa.me/${n}" target="_blank" rel="noopener">WhatsApp</a>`:''}${l.etapa==='horario'?`<button type="button" class="flV" data-flag="${h(l.id)}">Marcar</button>`:''}${pr&&i<COL-1&&l.etapa!=='horario'?`<button type="button" class="flV" data-flav="${h(l.id)}" aria-label="Passar para ${h(pr[1])}" title="Passar para ${h(pr[1])}">Avançar</button>`:''}</div></article>`}
 function desenha(){const v=Q('#v-funil');if(!v)return;
@@ -101,7 +102,7 @@ function registra(){if(!pode())return false;const A=API().ABAS,ref=Q('#v-receita
   if(!Q('#v-funil')){const v=document.createElement('div');v.id='v-funil';v.className='pwrap pxArea';v.hidden=true;v.setAttribute('data-nosave','');ref.parentElement.insertBefore(v,ref)}
   if(!A.includes('funil'))A.push('funil');
   if(!Q('#pxLado [data-main="funil"]')){const b=document.createElement('button');b.setAttribute('data-main','funil');b.setAttribute('aria-pressed','false');b.textContent='Funil de Leads';bt.insertAdjacentElement('afterend',b)}
-  if(!registra.ouve){registra.ouve=1;DB().collection('leads').onSnapshot(s=>{ok=true;erro=false;L=s.docs.map(d=>({id:d.id,...d.data()})).filter(l=>NOME[l.etapa]);if(!arr)desenha()},()=>{erro=true;desenha()});desenha();if(location.hash==='#funil')Q('#pxLado [data-main="funil"]').click()}
+  if(!registra.ouve){registra.ouve=1;DB().collection('leads').onSnapshot(s=>{ok=true;erro=false;L=s.docs.map(d=>({id:d.id,...d.data()})).filter(l=>NOME[l.etapa]);if(!arr)desenha()},()=>{erro=true;desenha()});desenha();if(H0==='#funil')Q('#pxLado [data-main="funil"]').click()}
   return true}
 (function espera(n){if(PXo().pronto&&!pode())return;if(registra()){new MutationObserver(()=>{clearTimeout(espera.t);espera.t=setTimeout(()=>{if(!Q('#pxLado [data-main="funil"]'))registra()},150)}).observe(document.body,{childList:true,subtree:true});return}if(n<600)setTimeout(()=>espera(n+1),500)})(0);
 })();
